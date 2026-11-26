@@ -74,7 +74,7 @@ func requireManager(be backend) (issueManager, error) {
 
 // ---- local backend implementation ----
 
-func (li *localIssue) detail() issueDetail {
+func localDetail(li *localIssue) issueDetail {
 	d := issueDetail{Identifier: li.Identifier, Title: li.Title, Description: li.Description, Status: li.Status,
 		Priority: li.Priority, CreatedAt: li.CreatedAt, UpdatedAt: li.UpdatedAt}
 	if li.AssigneeAgentID != "" {
@@ -108,7 +108,7 @@ func (l *localBackend) listIssues(includeClosed bool) ([]issueDetail, error) {
 	err := l.withStore(false, func(st *localStore) error {
 		for i := range st.Issues {
 			if includeClosed || !isClosed(st.Issues[i].Status) {
-				out = append(out, st.Issues[i].detail())
+				out = append(out, localDetail(&st.Issues[i]))
 			}
 		}
 		return nil
@@ -129,9 +129,9 @@ func (l *localBackend) listIssues(includeClosed bool) ([]issueDetail, error) {
 func (l *localBackend) issueDetailOf(key string) (issueDetail, error) {
 	var d issueDetail
 	err := l.withStore(false, func(st *localStore) error {
-		li, err := st.find(key)
+		li, err := st.Find(key)
 		if err == nil {
-			d = li.detail()
+			d = localDetail(li)
 		}
 		return err
 	})
@@ -141,7 +141,7 @@ func (l *localBackend) issueDetailOf(key string) (issueDetail, error) {
 func (l *localBackend) updateIssue(key string, p issuePatch) (issueDetail, error) {
 	var d issueDetail
 	err := l.withStore(true, func(st *localStore) error {
-		li, err := st.find(key)
+		li, err := st.Find(key)
 		if err != nil {
 			return err
 		}
@@ -168,7 +168,7 @@ func (l *localBackend) updateIssue(key string, p issuePatch) (issueDetail, error
 			li.Status = *p.Status
 		}
 		li.UpdatedAt = nowRFC3339()
-		d = li.detail()
+		d = localDetail(li)
 		return nil
 	})
 	return d, err
@@ -180,7 +180,7 @@ func (l *localBackend) addHumanComment(key, body string) error {
 		return errors.New("comment is empty")
 	}
 	return l.withStore(true, func(st *localStore) error {
-		li, err := st.find(key)
+		li, err := st.Find(key)
 		if err != nil {
 			return err
 		}

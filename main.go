@@ -47,6 +47,8 @@ Background service (tkd):
   tk daemon                  run it in the foreground
   tk status                  mode, tkd, open sessions, queued writes
 
+Experimental foundation: tk tiimi serve <scratch-dir> | tk tiimi call <scratch-dir> <method>
+
 Other: tk version, tk hook install (Claude Code only), --json on reads.
 
 Mode: local (default, no account), linear, jira or github, in ~/.tk/config.json or TK_MODE.
@@ -58,6 +60,8 @@ const defaultSummaryChars = 700
 // commandHelp is one line per command. Agents read help output, so it stays short.
 func commandHelp(cmd string) string {
 	h := map[string]string{
+		"theme":    "tk theme init <dir> <publisher.name> | validate <file|dir> | package <dir> [out] | preview <file> [out] | reset <workspace-dir>: appearance packages (see docs/tiimi-foundation.md)",
+		"tiimi":    "tk tiimi serve|status|stop|backup|backups|export <dir> | restore <dir> <backup> [--apply] | call <dir> <method> (JSON on stdin)",
 		"next":     "tk next: your open issues, one line each",
 		"show":     "tk show <KEY>: the issue with its description and all comments, oldest first",
 		"comments": "tk comments <KEY>: same as tk show <KEY>",
@@ -107,6 +111,12 @@ func main() {
 		return
 	case args[0] == "logout" && len(args) == 2 && args[1] == "github":
 		check(cmdGitHubLogout())
+		return
+	case args[0] == "tiimi":
+		check(cmdTiimi(args[1:], flags))
+		return
+	case args[0] == "theme":
+		check(cmdTheme(args[1:], flags, os.Stdout))
 		return
 	case args[0] == "status":
 		check(cmdStatus())

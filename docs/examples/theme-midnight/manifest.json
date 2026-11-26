@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "example.midnight",
+  "publisher": "example",
+  "name": "Midnight",
+  "version": "1.0.0",
+  "kind": "theme",
+  "description": "A dark example theme that inherits the Notebook fonts. Copy it to start your own.",
+  "author": "Example Author",
+  "license": "MIT",
+  "appearance": "dark",
+  "engines": { "themeApi": "^1.0.0" },
+  "tokens": "tokens.json",
+  "permissions": []
+}

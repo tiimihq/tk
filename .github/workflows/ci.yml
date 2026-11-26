@@ -24,7 +24,8 @@ jobs:
         run: go vet ./...
       - name: test (race)
         if: runner.os != 'Windows'
-        run: go test -race ./...
+        # internal/app takes 12 to 18 minutes under the race detector, past go test's 10-minute default.
+        run: go test -race -timeout 30m ./...
       - name: test
         if: runner.os == 'Windows'
         run: go test ./...
@@ -62,3 +63,21 @@ jobs:
         with:
           version: "~> v2"
           args: check
+
+  desktop-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+      - name: Build local preview (no publication)
+        run: sh scripts/build-desktop.sh
+      - name: Verify bundle signature
+        run: codesign --verify --deep --strict dist/Tiimi-Preview.app

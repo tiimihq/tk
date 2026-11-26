@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/tiimihq/tk/internal/tkstore"
 )
 
 // session is the developer session tk has open: one issue, worked on by the
@@ -29,13 +31,7 @@ type session struct {
 	AgentTool       string `json:"agentTool,omitempty"` // "" = Claude Code; codex, gemini, cursor
 }
 
-func tkHome() string {
-	if d := os.Getenv("TK_HOME"); d != "" {
-		return d
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".tk")
-}
+func tkHome() string { return tkstore.Home() }
 
 // legacySessionPath is where tk kept its single open session before it allowed
 // several; a session found there is moved into sessionsDir on first use.

@@ -1,0 +1,78 @@
+{
+ "client": "Claude Code 2.1.325",
+ "model": "haiku alias",
+ "transport": "stdio via --mcp-config --strict-mcp-config",
+ "credential": "throwaway agent credential, default scopes, throwaway workspace; deleted after the run",
+ "toolsListed": 31,
+ "runs": [
+  {
+   "task": "file-one-issue",
+   "toolCalls": [
+    "tiimi_schema_describe",
+    "tiimi_issues_search",
+    "tiimi_issues_file"
+   ],
+   "toolErrors": [],
+   "turns": 5,
+   "ok": true
+  },
+  {
+   "task": "claim-to-submit",
+   "toolCalls": [
+    "tiimi_schema_describe",
+    "tiimi_issues_claim_next",
+    "tiimi_issues_heartbeat",
+    "tiimi_attempts_start",
+    "tiimi_attempts_record",
+    "tiimi_attempts_finish",
+    "tiimi_reviews_submit"
+   ],
+   "toolErrors": [],
+   "turns": 9,
+   "ok": true
+  }
+ ],
+ "finalStates": {
+  "filedIssue": "triage, creator was the agent",
+  "claimedIssue": "in_review, not accepted"
+ },
+ "notVerified": [
+  "other MCP clients",
+  "hosted teams"
+ ],
+ "codex": {
+  "client": "codex-cli 0.169.0",
+  "model": "the account default (the first attempt hit the provider's \"selected model is at capacity\" and was retried once)",
+  "transport": "stdio via -c mcp_servers.* overrides, global config untouched",
+  "credential": "throwaway agent credential in a throwaway workspace; deleted after the run",
+  "runs": [
+   {
+    "task": "file-one-issue",
+    "toolCalls": [
+     "tiimi_schema_describe",
+     "tiimi_issues_search",
+     "tiimi_issues_file"
+    ],
+    "toolErrors": []
+   },
+   {
+    "task": "claim-to-submit",
+    "toolCalls": [
+     "tiimi_schema_describe",
+     "tiimi_issues_claim_next",
+     "tiimi_issues_heartbeat",
+     "tiimi_attempts_context",
+     "tiimi_attempts_start",
+     "tiimi_attempts_record",
+     "tiimi_attempts_finish",
+     "tiimi_reviews_submit"
+    ],
+    "toolErrors": []
+   }
+  ],
+  "finalStates": {
+   "filedIssue": "created with the dedupeKey",
+   "claimedIssue": "in_review, not accepted"
+  }
+ }
+}

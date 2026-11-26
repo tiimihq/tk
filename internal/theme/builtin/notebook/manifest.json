@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "tiimi.notebook",
+  "publisher": "tiimi",
+  "name": "Notebook",
+  "version": "1.0.0",
+  "kind": "theme",
+  "description": "The default Tiimi look: warm paper, ink-brown text and hand-lettered headings.",
+  "author": "Tiimi",
+  "license": "MIT",
+  "appearance": "light",
+  "engines": { "themeApi": "^1.0.0" },
+  "tokens": "tokens.json",
+  "permissions": []
+}

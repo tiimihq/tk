@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/tiimihq/tk/internal/tkstore"
 )
 
 // Tracker text (titles, descriptions, comments) comes from other people. Before
@@ -30,16 +32,7 @@ var fileNameUnsafe = regexp.MustCompile(`[^A-Za-z0-9#_-]+`)
 
 // safeFileName turns an issue key or id from a tracker (or the command line)
 // into a file name that can't climb out of its directory.
-func safeFileName(s string) string {
-	s = fileNameUnsafe.ReplaceAllString(s, "_")
-	if s == "" || strings.Trim(s, "_") == "" {
-		s = "_empty"
-	}
-	if len(s) > 120 {
-		s = s[:120]
-	}
-	return s
-}
+func safeFileName(s string) string { return tkstore.SafeFileName(s) }
 
 // shellQuote quotes a path for the POSIX shell that runs hook commands, unless
 // it is made only of characters that need no quoting.

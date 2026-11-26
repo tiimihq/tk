@@ -1,0 +1,35 @@
+<div id="tiimi-competitive-evidence">
+  <style>
+    #tiimi-competitive-evidence { color:var(--foreground); font-family:var(--font-sans); --font-size-base:14px; }
+    #tiimi-competitive-evidence table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    #tiimi-competitive-evidence th, #tiimi-competitive-evidence td { padding:10px 4px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; font-weight:400; }
+    #tiimi-competitive-evidence th { text-align:left; }
+    #tiimi-competitive-evidence thead th { font-weight:500; }
+    #tiimi-competitive-evidence td { text-align:center; }
+    #tiimi-competitive-evidence .mark { display:inline-grid; place-items:center; width:36px; height:30px; color:var(--foreground); text-decoration:none; }
+    #tiimi-competitive-evidence .documented { background:color-mix(in srgb,var(--chart-1) 23%,transparent); }
+    #tiimi-competitive-evidence .preview { background:color-mix(in srgb,var(--chart-3) 23%,transparent); }
+    #tiimi-competitive-evidence .unknown { background:var(--muted); }
+    #tiimi-competitive-evidence .legend { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; }
+    #tiimi-competitive-evidence .legend span { display:flex; align-items:center; gap:6px; }
+    #tiimi-competitive-evidence caption { text-align:left; padding-bottom:14px; font-weight:500; }
+    #tiimi-competitive-evidence .date { color:var(--muted-foreground); margin-top:14px; }
+    @media (pointer:coarse) { #tiimi-competitive-evidence .mark { min-width:44px; min-height:44px; } }
+  </style>
+  <table aria-label="Evidence matrix. Unknown means not established in the reviewed sources, not absent. Links open supporting documentation.">
+    <caption>Documented competitive overlap</caption>
+    <thead><tr><th scope="col">Product</th><th scope="col">Chat starts work</th><th scope="col">Different coding runtimes</th><th scope="col">Self-hosted issue store</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Linear</th><td><a class="mark documented" href="https://linear.app/docs/linear-asks-slack" aria-label="Linear chat intake: documented">D</a></td><td><a class="mark documented" href="https://linear.app/docs/linear-cloud-coding-agent" aria-label="Linear Claude Code and Codex execution: documented">D</a></td><td><span class="mark unknown" aria-label="Linear self-hosted issue store: not established">?</span></td></tr>
+      <tr><th scope="row">Jira / Rovo</th><td><a class="mark documented" href="https://support.atlassian.com/rovo/docs/using-the-atlassian-rovo-slack-app/" aria-label="Rovo Slack work creation: documented">D</a></td><td><a class="mark documented" href="https://support.atlassian.com/jira-software-cloud/docs/work-with-ai-agents-in-jira" aria-label="Jira third-party coding agents: documented">D</a></td><td><span class="mark unknown" aria-label="Equivalent self-hosted Jira Rovo workflow: not established; reviewed Cloud edition">?</span></td></tr>
+      <tr><th scope="row">Claude Tag</th><td><a class="mark preview" href="https://support.claude.com/en/articles/15594475-what-is-claude-tag" aria-label="Claude Tag Slack execution: beta">P</a></td><td><span class="mark unknown" aria-label="Claude Tag different coding runtimes: not established">?</span></td><td><span class="mark unknown" aria-label="Claude Tag self-hosted issue store: not established">?</span></td></tr>
+      <tr><th scope="row">Cursor</th><td><a class="mark documented" href="https://cursor.com/docs/integrations/slack" aria-label="Cursor Slack execution: documented">D</a></td><td><span class="mark unknown" aria-label="Cursor independently operated coding runtimes: not established; model choice is distinct">?</span></td><td><span class="mark unknown" aria-label="Cursor self-hosted issue store: not established">?</span></td></tr>
+      <tr><th scope="row">GitHub Copilot</th><td><a class="mark preview" href="https://docs.github.com/en/enterprise-cloud%40latest/integrations/how-tos/slack/use-github-in-slack" aria-label="GitHub Slack agent workflow: preview in reviewed docs">P</a></td><td><a class="mark preview" href="https://docs.github.com/en/enterprise-cloud%40latest/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents" aria-label="GitHub third-party coding agents: public preview">P</a></td><td><span class="mark unknown" aria-label="Equivalent self-hosted GitHub agent issue workflow: not established">?</span></td></tr>
+      <tr><th scope="row">Paperclip</th><td><a class="mark preview" href="https://docs.paperclip.ing/connectors/discord/" aria-label="Paperclip Discord task creation: experimental">P</a></td><td><a class="mark documented" href="https://github.com/paperclipai/paperclip" aria-label="Paperclip different coding runtimes: documented">D</a></td><td><a class="mark documented" href="https://github.com/paperclipai/paperclip" aria-label="Paperclip self-hosted work records: documented">D</a></td></tr>
+      <tr><th scope="row">Plane</th><td><span class="mark unknown" aria-label="Plane chat-triggered agent workflow: not established in this comparison">?</span></td><td><span class="mark unknown" aria-label="Plane direct execution across independent coding runtimes: not established; MCP access is documented">?</span></td><td><a class="mark documented" href="https://developers.plane.so/self-hosting/methods/deploy-with-claude" aria-label="Plane self-hosted issue store: documented; features vary by edition">D</a></td></tr>
+      <tr><th scope="row">Beads</th><td><span class="mark unknown" aria-label="Beads native chat intake: not established">?</span></td><td><span class="mark unknown" aria-label="Beads coding runtime execution: not established; agent tool interfaces are documented">?</span></td><td><a class="mark documented" href="https://github.com/gastownhall/beads" aria-label="Beads owned local or server issue store: documented">D</a></td></tr>
+    </tbody>
+  </table>
+  <div class="legend"><span><b class="mark documented">D</b> Documented</span><span><b class="mark preview">P</b> Preview / experimental</span><span><b class="mark unknown">?</b> Not established ≠ absent</span></div>
+  <p class="date">19 Nov 2026 · Documentation review, not a hands-on score · D/P cells link to sources</p>
+</div>

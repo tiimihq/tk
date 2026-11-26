@@ -1,0 +1,12 @@
+=== RUN   TestRunVerification_SignatureWithoutAlgoFailsClosed
+--- PASS: TestRunVerification_SignatureWithoutAlgoFailsClosed (0.00s)
+=== RUN   TestRunVerification_PublicKeyRequiresSignature
+=== RUN   TestRunVerification_PublicKeyRequiresSignature/nil-verification
+=== RUN   TestRunVerification_PublicKeyRequiresSignature/empty-verification
+=== RUN   TestRunVerification_PublicKeyRequiresSignature/digest-only
+--- PASS: TestRunVerification_PublicKeyRequiresSignature (0.00s)
+    --- PASS: TestRunVerification_PublicKeyRequiresSignature/nil-verification (0.00s)
+    --- PASS: TestRunVerification_PublicKeyRequiresSignature/empty-verification (0.00s)
+    --- PASS: TestRunVerification_PublicKeyRequiresSignature/digest-only (0.00s)
+PASS
+ok  	github.com/wailsapp/wails/v3/pkg/updater	0.546s

@@ -1,0 +1,96 @@
+[
+  {
+    "phase": "create",
+    "renderer": {
+      "bodyFont": "DM Sans, sans-serif",
+      "changes": [
+        {
+          "actorId": "59f11fd9-7d7a-48ff-aaf9-ac10e3c3cf27",
+          "cursor": "1",
+          "issueId": "f343af40-d78c-40ec-b1cf-443f994ed4a5",
+          "revision": "1"
+        }
+      ],
+      "fontsLoaded": true,
+      "headingFont": "Caveat, cursive",
+      "issue": {
+        "acceptance": [],
+        "baseRef": "",
+        "context": "",
+        "createdAt": "2026-11-19T08:44:08.250441000Z",
+        "creatorId": "59f11fd9-7d7a-48ff-aaf9-ac10e3c3cf27",
+        "description": "",
+        "executionPolicy": "",
+        "executorId": null,
+        "id": "f343af40-d78c-40ec-b1cf-443f994ed4a5",
+        "identifier": "TI-1",
+        "ownerId": null,
+        "parentId": null,
+        "priority": "unprioritized",
+        "rank": "1024",
+        "repository": "",
+        "reviewerId": null,
+        "revision": "1",
+        "status": "draft",
+        "storyPoints": null,
+        "title": "Native smoke: café 日本語",
+        "type": "task",
+        "updatedAt": "2026-11-19T08:44:08.250441000Z",
+        "validationPlan": "",
+        "workKind": "other",
+        "workspaceId": "7d3a4c89-d614-487c-b2ba-5424a32d77d0"
+      },
+      "nativeWebview": true,
+      "ok": true,
+      "recoveredAfterStop": true
+    },
+    "secondWindowRuntimeReady": true
+  },
+  {
+    "phase": "reopen-after-helper-restart",
+    "renderer": {
+      "bodyFont": "DM Sans, sans-serif",
+      "changes": [
+        {
+          "actorId": "59f11fd9-7d7a-48ff-aaf9-ac10e3c3cf27",
+          "cursor": "1",
+          "issueId": "f343af40-d78c-40ec-b1cf-443f994ed4a5",
+          "revision": "1"
+        }
+      ],
+      "fontsLoaded": true,
+      "headingFont": "Caveat, cursive",
+      "issue": {
+        "acceptance": [],
+        "baseRef": "",
+        "context": "",
+        "createdAt": "2026-11-19T08:44:08.250441000Z",
+        "creatorId": "59f11fd9-7d7a-48ff-aaf9-ac10e3c3cf27",
+        "description": "",
+        "executionPolicy": "",
+        "executorId": null,
+        "id": "f343af40-d78c-40ec-b1cf-443f994ed4a5",
+        "identifier": "TI-1",
+        "ownerId": null,
+        "parentId": null,
+        "priority": "unprioritized",
+        "rank": "1024",
+        "repository": "",
+        "reviewerId": null,
+        "revision": "1",
+        "status": "draft",
+        "storyPoints": null,
+        "title": "Native smoke: café 日本語",
+        "type": "task",
+        "updatedAt": "2026-11-19T08:44:08.250441000Z",
+        "validationPlan": "",
+        "workKind": "other",
+        "workspaceId": "7d3a4c89-d614-487c-b2ba-5424a32d77d0"
+      },
+      "nativeWebview": true,
+      "ok": true,
+      "recoveredAfterStop": true
+    },
+    "secondWindowRuntimeReady": true
+  }
+]

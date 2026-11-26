@@ -3,3 +3,10 @@
 *.test
 *.out
 .DS_Store
+
+# Tiimi build artifacts
+node_modules/
+/cmd/tiimi/assets/
+
+# A locally built desktop binary
+/cmd/tiimi/tiimi

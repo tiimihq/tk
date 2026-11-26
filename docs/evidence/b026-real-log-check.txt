@@ -1,0 +1,16 @@
+B026 real-log check (read-only; counts only; no content or file names recorded)
+Run: TIIMI_REAL_LOGS=1 go test -v -run TestRealLogsParse ./internal/collect
+  claude-code-logs: status=available (usage record read from a real log); 15 most recent sessions:
+    4737 usage lines -> 2033 distinct request ids; 0 refused by the ledger normalizer; 0 missing session/model; 0 unknown categories
+  codex-logs: status=available; 15 most recent sessions:
+    2717 usage records -> 2717 distinct response ids; 0 refused; 0 missing session/model; 0 unknown categories
+Observations: Claude Code writes each reply on several lines with identical usage (collapsed by message id).
+Codex cache_write_input_tokens was zero in every record seen (3396 records inspected); it is not given a lifetime when non-zero.
+Claude Code sub-agent transcripts: none present on this machine (every line isSidechain=false); that case is unverified.
+
+B032 pricing coverage check (TIIMI_REAL_LOGS=1 go test -v -run TestRealLogsPrice ./internal/collect; counts only, no amounts)
+  claude-code-logs: 4067 distinct requests across every log on this machine -> 4067 fully priced; 0 models without a rate; 0 non-standard modes
+  codex-logs:       3396 distinct requests across every log on this machine -> 3396 fully priced; 0 models without a rate; 0 non-standard modes
+  Models seen: claude-opus-5-5, claude-sonnet-5-5, claude-fable-5-2, claude-opus-5, claude-haiku-5-5; gpt-6-sol, gpt-6-astra, gpt-5.6-sol, gpt-5.5, gpt-5.6-luna
+  Every request reported service_tier=standard, speed=standard, inference_geo=global.
+  The card was rebuilt on 2026-11-19 from platform.claude.com and developers.openai.com because the earlier tk list (2026-11-03) lacked claude-fable-5-2, gpt-5.6-* and gpt-5.5.

@@ -1,0 +1,102 @@
+{
+  "baseUrl": "http://127.0.0.1:3773",
+  "probedAt": "2026-11-19T09:11:00Z",
+  "reachable": true,
+  "mcpStatus": 401,
+  "protectedResource": {
+    "resource": "http://127.0.0.1:3773/mcp",
+    "authorization_servers": [
+      "http://127.0.0.1:3773"
+    ],
+    "scopes_supported": [
+      "orchestration:read",
+      "orchestration:operate"
+    ],
+    "bearer_methods_supported": [
+      "header"
+    ],
+    "resource_name": "T3 Code"
+  },
+  "authorizationServer": {
+    "issuer": "http://127.0.0.1:3773",
+    "authorization_endpoint": "http://127.0.0.1:3773/oauth/mcp/authorize",
+    "token_endpoint": "http://127.0.0.1:3773/oauth/mcp/token",
+    "registration_endpoint": "http://127.0.0.1:3773/oauth/mcp/register",
+    "response_types_supported": [
+      "code"
+    ],
+    "grant_types_supported": [
+      "authorization_code"
+    ],
+    "code_challenge_methods_supported": [
+      "S256"
+    ],
+    "token_endpoint_auth_methods_supported": [
+      "none"
+    ],
+    "scopes_supported": [
+      "orchestration:read",
+      "orchestration:operate"
+    ],
+    "authorization_response_iss_parameter_supported": true
+  },
+  "findings": [
+    {
+      "name": "MCP endpoint refuses an unauthenticated client",
+      "status": "supported",
+      "detail": "GET /mcp returned 401 with a Bearer challenge, as a protected resource should."
+    },
+    {
+      "name": "protected-resource metadata",
+      "status": "supported",
+      "detail": "Resource http://127.0.0.1:3773/mcp with scopes orchestration:read, orchestration:operate."
+    },
+    {
+      "name": "authorization-server metadata",
+      "status": "supported",
+      "detail": "Issuer http://127.0.0.1:3773."
+    },
+    {
+      "name": "dynamic client registration",
+      "status": "supported",
+      "detail": "A client can register itself (nothing was registered by this probe)."
+    },
+    {
+      "name": "PKCE",
+      "status": "supported",
+      "detail": "Authorization code with S256 only."
+    },
+    {
+      "name": "public clients",
+      "status": "supported",
+      "detail": "A client without a secret can sign in, so there is no shared secret to store."
+    },
+    {
+      "name": "authorization-code grant",
+      "status": "supported",
+      "detail": "A person approves the client in the browser."
+    },
+    {
+      "name": "refresh tokens",
+      "status": "absent",
+      "detail": "No refresh grant is advertised: when a sign-in ends, a person must approve again."
+    },
+    {
+      "name": "issuer in the authorization response",
+      "status": "supported",
+      "detail": "Lets a client detect a response meant for a different server."
+    }
+  ],
+  "verdict": "An external client can start a standard OAuth sign-in (authorization code with PKCE, public client) that a person must approve. Nothing beyond this can be learned without that approval.",
+  "cannotLearnWithoutSignIn": [
+    "The tool list and the exact input and output shapes of each tool on this version",
+    "The format of thread, run, task and environment identifiers",
+    "Whether and how a thread exposes the provider's own session id",
+    "Event replay and reconnect behaviour for an external client",
+    "What a read-only grant can see, and what a refused call returns",
+    "How long an access token lasts, and whether any refresh exists",
+    "Rate limits and concurrency limits",
+    "Launch, cancel and recovery behaviour (only provable by a person choosing a test task)"
+  ],
+  "note": "Captured 2026-11-19 against T3 Code (Beta) 0.1.9 on 127.0.0.1 with `tk tiimi t3-probe`. No credential was sent; nothing was registered or created. baseUrl is loopback."
+}

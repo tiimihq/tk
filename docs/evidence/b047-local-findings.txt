@@ -1,0 +1,31 @@
+B047 local findings, T3 Code (Beta) 0.1.9, 2026-11-19. Read-only; no credential used; T3's user data was not read.
+
+1. Installed CLI (`t3 --version`): v0.1.9. Subcommands: serve, app, pair, auth (pairing, session), environment, browser, project, thread.
+2. Listening: the desktop server listens on 127.0.0.1 (a single loopback port).
+3. Unauthenticated probe (tk tiimi t3-probe): see b047-t3-probe-0.1.9.json. /mcp refuses with 401 and a Bearer challenge; discovery documents served;
+   authorization-code + PKCE (S256 only), public clients (no secret), dynamic client registration, scopes orchestration:read and orchestration:operate,
+   no refresh_token grant advertised.
+4. Installed server code (read as data from the app bundle, never executed): the MCP toolkit contains thread launch/list/read/send/wait/interrupt/search/update/configure/fork,
+   project list/read/create/update/delete, delegate_task/task_status/task_cancel, orchestrator_capabilities, create_threads, schedule_task, pending requests,
+   environment link/unlink, pull-request tools, preview and device tools. No tool that reads usage was found.
+   t3_thread_launch accepts `clientRequestId` ("After an error or lost reply, retry with the same clientRequestId") and returns {threadId, link, projectId, modelSelection, runId|null, status|null}.
+   The research notes' pinned documentation said it had no retry key; the installed version has one.
+   t3_thread_read is not marked read-only ("Reading a child's final result marks it delivered").
+5. Provider logs written for T3-hosted sessions (counts only):
+   Claude Code logs: records carry entrypoint="t3-code" (2,656 lines on this machine) alongside cli/sdk-cli/sdk-ts, in the standard ~/.claude/projects folders.
+   Codex rollouts: session_meta originator="T3 Code" (2 of 68 sessions), alongside codex-tui, Codex Desktop, codex_exec.
+6. Not determinable without a signed-in client: see the report's cannotLearnWithoutSignIn list.
+
+7. Launch/cancel test (2026-11-19, T3 Code 0.1.9; docs/evidence/b047-launch-test-0.1.9.json):
+   - One scratch thread, claude-haiku-5-5, runtime mode approval-required. launch -> status "preparing"; the identical launch repeated with the same
+     clientRequestId returned the same thread and run (no second thread). A 3 s wait returned status "running" with a `timedOut` field and did not cancel.
+     interrupt returned {runId,status,threadId} and the run became "interrupted"; the same interrupt repeated with the same clientRequestId returned normally;
+     an interrupt with nothing running returned normally with runId null (not an error).
+   - thread read: fields threadId, projectId, worktreePath, providerInstanceId, model, status, activeRunId, latestRunId, runCount, runtimeMode, plus items and recentRuns
+     (startedAt/completedAt/executedModel/status). No provider session id.
+   - Ids: projectId is a UUID; threadId and runId are opaque strings of no recognised format.
+   - Provider log: the run's Claude session was written to ~/.claude/projects/<folder named for the scratch folder>/<sessionId>.jsonl, entrypoint "t3-code", cwd ~/.t3/scratch/<date>-<slug>-<8hex>.
+     The log contains `custom-title` records (customTitle, sessionId) whose customTitle equals the thread title we set: a deterministic thread-to-session link. The run was cancelled before the model
+     answered, so the log has no assistant usage lines.
+8. Collector on a real T3-hosted session (this assistant's own conversation, throwaway Tiimi workspace): 1,579 usage lines / 680 distinct messages in the log -> 680 ledger events,
+   0 duplicates, 0 rejected; a second scan added 0.
