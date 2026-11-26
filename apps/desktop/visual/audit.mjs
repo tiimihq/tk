@@ -112,7 +112,10 @@ export function tabbables(){
   return true;
  };
  const dialog=document.querySelector('[role=dialog][aria-modal="true"]');
- return [...document.querySelectorAll(sel)].filter(el=>!el.matches(':disabled')&&el.tabIndex>=0&&visible(el)&&(!dialog||dialog.contains(el))).map((el,i)=>{el.dataset.visualTab=String(i);const name=(el.getAttribute('aria-label')||el.textContent||el.getAttribute('placeholder')||el.name||'').trim().replace(/\s+/g,' ').slice(0,50);return `${el.tagName.toLowerCase()}${name?` “${name}”`:''}`});
+ // Chrome also stops on a box that scrolls and holds nothing focusable itself, so a keyboard can scroll it.
+ const focusable=el=>el.matches(sel)&&!el.matches(':disabled')&&el.tabIndex>=0;
+ const scroller=el=>{const st=getComputedStyle(el);return /(auto|scroll)/.test(st.overflowX+st.overflowY)&&(el.scrollWidth>el.clientWidth||el.scrollHeight>el.clientHeight)&&![...el.querySelectorAll(sel)].some(focusable)};
+ return [...document.querySelectorAll('body *')].filter(el=>(focusable(el)||(!el.matches(sel)&&scroller(el)))&&visible(el)&&(!dialog||dialog.contains(el))).map((el,i)=>{el.dataset.visualTab=String(i);const name=(el.getAttribute('aria-label')||el.textContent||el.getAttribute('placeholder')||el.name||'').trim().replace(/\s+/g,' ').slice(0,50);return `${el.tagName.toLowerCase()}${name?` “${name}”`:''}`});
 }
 
 /** What has focus after a Tab press, and whether a person can see it. */

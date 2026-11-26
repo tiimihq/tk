@@ -1,7 +1,8 @@
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import type {AgentProfile,DeactivationResult,Harness,Hello,TiimiClient,Teammate,TeammateEvent} from '../../../../packages/client';
 import {ago} from '../../../../packages/ui/format';
 import {ActorName,Badge,Button,Empty,Notice,Page,Props,Sheet} from '../ui';
+import {AgentAccess} from './AgentAccess';
 
 const HARNESSES:Harness[]=['claude-code','codex','gemini','cursor','t3','other'];
 
@@ -47,7 +48,7 @@ export function Roster({teammates,selectedId,onOpen}:{teammates:Teammate[];selec
  return <>{group('People',active.filter(t=>t.kind==='human'))}{group('Agents',active.filter(t=>t.kind==='agent'))}{group('Deactivated',gone)}</>;
 }
 
-export function TeammateDetail({t,steward,profiles,events,canManage,onDeactivate,onReactivate,onClose,busy}:{t:Teammate;steward?:string;profiles:AgentProfile[];events:TeammateEvent[];canManage:boolean;busy:boolean;onDeactivate:(reason:string)=>void;onReactivate:()=>void;onClose:()=>void}){
+export function TeammateDetail({t,steward,profiles,events,canManage,onDeactivate,onReactivate,onClose,busy,access}:{t:Teammate;steward?:string;profiles:AgentProfile[];events:TeammateEvent[];canManage:boolean;busy:boolean;/** The agent's credentials (AgentAccess), for a person. */access?:ReactNode;onDeactivate:(reason:string)=>void;onReactivate:()=>void;onClose:()=>void}){
  const [confirming,setConfirming]=useState(false),[reason,setReason]=useState('');
  return <Sheet label={t.name}>
   <div className="top"><h2><ActorName name={t.name} kind={t.kind} inactive={!t.active}/></h2><Button onClick={onClose}>CLOSE</Button></div>
@@ -55,6 +56,7 @@ export function TeammateDetail({t,steward,profiles,events,canManage,onDeactivate
   {t.kind==='agent'&&<><div className="section-title">Execution profile</div>
    {t.profile?<Props items={[['HARNESS',t.profile.harness],['PROVIDER',t.profile.provider||'—'],['MODEL',t.profile.model||'—'],['ENVIRONMENT',t.profile.environment||'—'],['AT ONCE',t.profile.maxConcurrent||'no limit'],['POLICIES',t.profile.policies.join(', ')||'—']]}/>:<p className="muted">None declared.</p>}
    <p className="muted">A profile is what a person declared this agent runs as. Tiimi does not check that the harness is installed or signed in, and does not launch it.{profiles.length>1?` ${profiles.length} revisions are kept.`:''}</p></>}
+  {access}
   {!t.active&&<Notice kind="status">Deactivated {ago(t.deactivatedAt??'',Date.now())} ago{t.deactivationReason?`: ${t.deactivationReason}`:''}. History is kept; it can act again only if reactivated.</Notice>}
   <div className="section-title">History</div>
   {events.length?<ul className="bullets">{events.map(e=><li key={e.id}>{describeEvent(e)} <span className="muted">· {ago(e.at,Date.now())} ago</span></li>)}</ul>:<p className="muted">No history yet.</p>}
@@ -105,6 +107,7 @@ export function Teammates({client,hello,tick,id,onOpen,onChanged}:{client:TiimiC
   {result&&<Notice kind="status"><strong>{result.teammate.name} was deactivated.</strong> {result.releasedClaims?`${result.releasedClaims} active ${result.releasedClaims===1?'claim was':'claims were'} released. `:''}{result.needsTotal?<>Work that now needs a new owner, executor or reviewer ({result.needsTotal}):<ul className="bullets">{result.needsAttention.map(a=><li key={a.id}><span className="mono">{a.identifier}</span> {a.title} <span className="muted">({a.roles.join(', ')})</span></li>)}</ul></>:'Nothing was left without an owner.'}</Notice>}
   {adding&&canManage?<NewAgentForm humans={list.filter(t=>t.kind==='human'&&t.active)} busy={busy} onCancel={()=>setAdding(false)} onCreate={async v=>{const t=await act(()=>client.createAgent({operationId:crypto.randomUUID(),name:v.name.trim(),role:v.role.trim()||undefined,stewardId:v.stewardId,profile:{harness:v.harness,provider:v.provider.trim()||undefined,model:v.model.trim()||undefined,maxConcurrent:v.maxConcurrent}}));if(t){setAdding(false);onOpen(t.id)}}}/>
   :selected?<TeammateDetail t={selected} steward={selected.stewardId?names.get(selected.stewardId):undefined} profiles={profiles} events={events} canManage={!!canManage} busy={busy} onClose={()=>onOpen(undefined)}
+     access={selected.kind==='agent'&&canManage?<AgentAccess key={selected.id} client={client} agent={selected} tick={tick}/>:undefined}
      onDeactivate={async reason=>{const r=await act(()=>client.deactivate({operationId:crypto.randomUUID(),id:selected.id,reason:reason.trim()||undefined}));if(r)setResult(r)}}
      onReactivate={async()=>{setResult(null);await act(()=>client.reactivate({operationId:crypto.randomUUID(),id:selected.id}))}}/>
   :loading?<p className="muted" aria-live="polite">Loading teammates…</p>:!list.length?<Empty title="Just you so far.">Add an agent teammate to give it work.</Empty>

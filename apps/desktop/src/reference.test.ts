@@ -37,6 +37,7 @@ describe('the Notebook reference (B014)',()=>{
   expect(ours.get('input[type=checkbox]')?.get('display')).toBe('inline-block');
   expect(ours.get('label.check')?.get('display')).toBe('flex');
   expect(ours.get(':root[data-appearance=dark]')?.get('color-scheme')).toBe('dark');
+  expect(ours.get(':root')?.get('color-scheme')).toBe('light'); // Notebook's controls stay light when macOS is dark
   expect(ours.get('[hidden]')?.get('display')).toBe('none'); // a hidden file picker stays hidden whatever display inputs get
  });
  it('records every adjustment with a reason, and adjusts only what differs',()=>{

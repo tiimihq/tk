@@ -40,6 +40,10 @@ const SCREENS={
  'review-detail':{hash:'#/reviews/fixture-sub-0',shot:'section[aria-label^="Review "]'},
  teammates:{hash:'#/teammates'},
  'teammate-detail':{hash:'#/teammates/fixture-atlas'},
+ 'issue-runs':{hash:'#/issues/fixture-4',shot:'.attempts'},
+ 'issue-comments':{hash:'#/issues/fixture-1',shot:'.comments'},
+ 'issue-reopen':{hash:'#/issues/fixture-6',steps:[{click:'REOPEN…'}],expectVisible:'.reopen-form',shot:'.reopen-form'},
+ 'credential-issued':{hash:'#/teammates/fixture-atlas',steps:[{click:'ISSUE A CREDENTIAL…'},{type:'Codex on this Mac'},{click:'ISSUE'}],expectVisible:'[aria-label="MCP configuration"]',shot:'.issued-secret'},
  usage:{hash:'#/usage'},
  connections:{hash:'#/connections'},
  fields:{hash:'#/fields'},
@@ -68,10 +72,10 @@ export const CASES=[
  // Every screen as shipped: the default look, which is compared with the approved baseline.
  ...Object.keys(SCREENS).map(s=>make(s,'sample','notebook',desk)),
  // A dark community theme over the busiest screens: invariants and contrast, not equality with Notebook.
- ...['issues-list','issues-board','issue-detail','issue-new','inbox','review-detail','usage','analytics','appearance','palette','backlog-preview','backlog-bulk'].map(s=>make(s,'sample','midnight',desk)),
+ ...['issues-list','issues-board','issue-detail','issue-new','inbox','review-detail','usage','analytics','appearance','palette','backlog-preview','backlog-bulk','issue-comments','issue-runs'].map(s=>make(s,'sample','midnight',desk)),
  // 200% text and layout.
  ...Object.keys(SECONDARY).map(s=>make(s,'sample','notebook',zoom)),
- ...['backlog','backlog-preview','backlog-bulk','backlog-split','projects','settings','issue-filters','field-create','inbox-settings','issues-list','issues-board','issue-detail','issue-new','inbox','review-detail','teammate-detail','usage','analytics','appearance','palette','capture'].map(s=>make(s,'sample','notebook',zoom)),
+ ...['backlog','backlog-preview','backlog-bulk','backlog-split','credential-issued','issue-reopen','issue-comments','issue-runs','projects','settings','issue-filters','field-create','inbox-settings','issues-list','issues-board','issue-detail','issue-new','inbox','review-detail','teammate-detail','usage','analytics','appearance','palette','capture'].map(s=>make(s,'sample','notebook',zoom)),
  // States around the data.
  ...['issues-list','backlog','inbox','projects','sprints','reviews','teammates','usage','analytics','templates'].map(s=>make(s,'empty','notebook',desk)),
  ...['issues-list','issue-detail','inbox','reviews','analytics','usage'].map(s=>make(s,'error','notebook',desk)),

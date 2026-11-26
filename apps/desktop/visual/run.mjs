@@ -29,6 +29,9 @@ const CHROME=process.env.CHROME??'/Applications/Google Chrome.app/Contents/MacOS
 // more than 2 in any channel counts, and more than 24 such pixels per CSS pixel area (24 × scale², so 96 at 2×) is a
 // change a person must look at. A real change moves thousands.
 const PIXEL_TOLERANCE=2,MAX_CHANGED_PIXELS=24;
+// At 2× Chrome alternates between two antialiasings of rounded corners, shifting up to 16 points (measured over repeat
+// runs). There only shifts above 16 count; colour changes are caught by the same screen's 1× case, which stays at 2.
+const ZOOM_PIXEL_TOLERANCE=16;
 
 const work=fs.mkdtempSync(path.join(os.tmpdir(),'tiimi-visual-'));
 const site=path.join(work,'site');
@@ -98,7 +101,7 @@ async function openTab(){
  await send('Emulation.setFocusEmulationEnabled',{enabled:true});
  await send('Emulation.setTimezoneOverride',{timezoneId:'UTC'});
  await send('Emulation.setLocaleOverride',{locale:'en-US'});
- await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-color-scheme',value:'light'}]}); // never the Mac's appearance at the time
 }
 await openTab();
 
@@ -152,13 +155,15 @@ for(const c of cases){
    if(!seen)throw new Error(`expected visible ${c.expectVisible}`);
   }
 
+  // The pointer leaves the page, so no hover from a clicked step is in the picture.
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
   // Screenshots first, before Tab moves focus around: the top of the page, and the region the screen is about.
   const compare=async(file)=>{
    const shot=Buffer.from((await send('Page.captureScreenshot',{format:'png',fromSurface:true})).data,'base64');
    const base=path.join(baselineDir,file+'.png');
    if(update){fs.mkdirSync(baselineDir,{recursive:true});fs.writeFileSync(base,shot);return}
    if(!fs.existsSync(base)){r.errors.push(`no baseline for ${file} (run with --update and look at the result)`);return}
-   const d=diff(decode(shot),decode(fs.readFileSync(base)),PIXEL_TOLERANCE);
+   const d=diff(decode(shot),decode(fs.readFileSync(base)),c.scale>1?ZOOM_PIXEL_TOLERANCE:PIXEL_TOLERANCE);
    if(d.pixels!==0&&d.pixels>MAX_CHANGED_PIXELS*c.scale*c.scale){
     r.errors.push(d.pixels<0?`${file}: the screenshot changed size`:`${file}: ${d.pixels} pixels differ from the baseline`);
     fs.writeFileSync(path.join(outDir,file+'.png'),shot);

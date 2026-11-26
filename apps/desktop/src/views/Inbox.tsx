@@ -3,7 +3,7 @@ import type {Hello,InboxItem,InboxKind,TiimiClient} from '../../../../packages/c
 import {ago,errorText,hrefFor,inboxTarget} from '../../../../packages/ui/format';
 import {Badge,Button,Empty,Notice,Page} from '../ui';
 
-export const KIND_LABEL:Record<InboxKind,string>={review_requested:'To review',input_requested:'Question',input_answered:'Answer',work_accepted:'Accepted',work_returned:'Returned',work_reopened:'Reopened',assigned:'Assigned',triage_filed:'New in triage',budget_alert:'Budget',project_health:'Project health',milestone_state:'Milestone',sprint_started:'Sprint started',sprint_closed:'Sprint closed'};
+export const KIND_LABEL:Record<InboxKind,string>={review_requested:'To review',input_requested:'Question',input_answered:'Answer',work_accepted:'Accepted',work_returned:'Returned',work_reopened:'Reopened',assigned:'Assigned',triage_filed:'New in triage',budget_alert:'Budget',project_health:'Project health',milestone_state:'Milestone',sprint_started:'Sprint started',sprint_closed:'Sprint closed',mentioned:'Mention'};
 
 export const when=(stamp:string,now:number)=>{const t=ago(stamp,now);return t==='just now'||t==='unknown'?t:`${t} ago`};
 
@@ -11,6 +11,7 @@ export const when=(stamp:string,now:number)=>{const t=ago(stamp,now);return t===
 export function quoted(n:InboxItem):{label:string;text:string}|null{
  const d=n.detail??{},pick=(k:string)=>typeof d[k]==='string'&&d[k]?String(d[k]):'';
  if(n.kind==='input_requested'&&pick('question'))return {label:'The question',text:pick('question')};
+ if(n.kind==='mentioned'&&pick('excerpt'))return {label:'Their comment',text:pick('excerpt')};
  if(n.kind==='input_answered'&&pick('answer'))return {label:'The answer',text:pick('answer')};
  if((n.kind==='work_returned'||n.kind==='work_reopened')&&pick('reason'))return {label:'The reason given',text:pick('reason')};
  if(n.kind==='work_accepted'&&pick('note'))return {label:'Their note',text:pick('note')};

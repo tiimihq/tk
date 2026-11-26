@@ -198,12 +198,16 @@ describe('readiness and status',()=>{
   unmount();
   open({issue:issue({status:'done'})});
   expect(screen.queryByRole('button',{name:/MOVE TO|CANCEL ISSUE/})).toBeNull();
-  expect(screen.getByText(/Reopening finished work is done from Reviews/)).toBeInTheDocument();
+  // Finished work is reopened in place, with a reason (reopen.test.tsx covers it), not moved by a plain status change.
+  expect(screen.getByRole('button',{name:'REOPEN…'})).toBeInTheDocument();
  });
  it('shows who holds the claim and the attempts so far',async()=>{
   open({client:{claims:async()=>[{id:'c1',issueId:'i1',holderId:'a1',generation:'1',state:'active',leaseSeconds:900,acquiredAt:'2027-01-01T00:00:00.000000000Z',heartbeatAt:'2027-01-01T00:00:00.000000000Z',expiresAt:'2099-01-01T00:00:00.000000000Z',endedAt:null,endReason:'',profileRevision:1}],
    attempts:async()=>[{id:'at1',issueId:'i1',number:1,actorId:'a1',claimId:'c1',state:'failed',resumesAttemptId:null,issueRevision:'3',profileRevision:1,startedAt:'',endedAt:null,endReason:'',summary:'Tests red',sessions:0,events:2,briefStale:false}]}});
-  expect(await screen.findByText(/Attempt 1 by/)).toHaveTextContent('failed · Tests red');
+  // The run, its state and its summary (the timeline itself is covered in timeline.test.tsx).
+  const run=(await screen.findByText(/Attempt 1 by/)).closest('details')!;
+  expect(run).toHaveTextContent(/Attempt 1 by.*failed/);
+  expect(run).toHaveTextContent('Summary: Tests red');
   expect(screen.getByText(/lease in/)).toBeInTheDocument();
  });
 });

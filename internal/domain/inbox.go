@@ -17,6 +17,7 @@ const (
 	InboxMilestoneState  = "milestone_state"  // a milestone was reached, dropped or reopened
 	InboxSprintStarted   = "sprint_started"   // a sprint began and its commitment was recorded
 	InboxSprintClosed    = "sprint_closed"    // a sprint closed and its report is ready
+	InboxMentioned       = "mentioned"        // someone mentioned you in a comment
 )
 
 // InboxKind describes a kind of notice for the preferences screen and for agents.
@@ -39,6 +40,7 @@ var InboxKinds = []InboxKind{
 	{InboxMilestoneState, "Milestones", "A milestone was reached, dropped or reopened.", true, false},
 	{InboxSprintStarted, "Sprints starting", "A sprint began and its commitment was recorded.", true, false},
 	{InboxSprintClosed, "Sprints closing", "A sprint closed and its report is ready.", true, false},
+	{InboxMentioned, "Mentions", "Someone mentioned you in a comment.", true, true},
 	{InboxAssigned, "Assignments", "You were made owner, executor or reviewer of an issue.", true, true},
 	{InboxWorkAccepted, "Work accepted", "A person accepted the work you submitted.", true, true},
 	{InboxWorkReturned, "Work returned", "A person asked for changes to work you submitted.", true, true},

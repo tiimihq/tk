@@ -71,6 +71,7 @@ var exportTables = []struct {
 	{"readiness_rule_event", tableRule{Include: "readinessRuleEvents", Why: "append-only history of rule changes", JSON: []string{"detail"}}},
 	{"issue_template_use", tableRule{Include: "templateUses", Why: "which template and revision each issue was started from"}},
 	{"comment", tableRule{Include: "comments", Why: "comments with their authors"}},
+	{"comment_mention", tableRule{Include: "commentMentions", Why: "which teammates each comment mentioned"}},
 	{"issue_source", tableRule{Include: "issueSources", Why: "where each filed issue came from: who filed it, the run it was found in, and the filer's dedupe key"}},
 	{"issue_merge", tableRule{Include: "issueMerges", Why: "which issues were folded into which as duplicates, by whom and why"}},
 	{"triage_decision", tableRule{Include: "triageDecisions", Why: "incoming work declined with a reason, or deferred to a date, by whom and when"}},

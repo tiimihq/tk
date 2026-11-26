@@ -982,3 +982,57 @@ func TestMigration0033GivesOldDeferralsTheirMoment(t *testing.T) {
 		t.Fatal("an over-long zone name was stored")
 	}
 }
+
+func TestMigration0034AddsMentionsAndKeepsTheInbox(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "w.db")
+	all, err := embeddedMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) < 34 {
+		t.Skip("migration 0034 not present")
+	}
+	db, err := openWith(path, all[:33])
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedWorkspace(t, db)
+	if _, err = db.Exec("INSERT INTO inbox_item(id,workspace_id,recipient_id,kind,issue_id,subject_kind,subject_id,dedupe_key,summary,detail,by_id,created_ms,read_ms) VALUES('n1','w','a','assigned','i','issue','i','assigned:1','first','{\"role\":\"owner\"}',NULL,100,150),('n2','w','a','sprint_closed',NULL,'sprint','s','sprint_closed:s','second','{}',NULL,200,NULL)"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("INSERT INTO inbox_item(id,workspace_id,recipient_id,kind,subject_kind,subject_id,dedupe_key,summary,created_ms) VALUES('bad','w','a','mentioned','issue','i','x','x',1)"); err == nil {
+		t.Fatal("the old table should not know mentions")
+	}
+	db.Close()
+	db, err = openWith(path, all[:34])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	// Every notice survives unchanged, with its sequence number, so a client's cursor stays valid.
+	if s := scalar[string](t, db, "SELECT group_concat(id||':'||seq||':'||kind||':'||summary||':'||detail||':'||coalesce(read_ms,'-')||':'||created_ms,'|') FROM (SELECT * FROM inbox_item ORDER BY seq)"); s != `n1:1:assigned:first:{"role":"owner"}:150:100|n2:2:sprint_closed:second:{}:-:200` {
+		t.Fatalf("notices changed: %s", s)
+	}
+	if _, err = db.Exec("INSERT INTO inbox_item(id,workspace_id,recipient_id,kind,issue_id,subject_kind,subject_id,dedupe_key,summary,created_ms) VALUES('m1','w','a','mentioned','i','issue','i','mentioned:c1','x mentioned you',300)"); err != nil {
+		t.Fatal(err)
+	}
+	if s := scalar[int](t, db, "SELECT seq FROM inbox_item WHERE id='m1'"); s != 3 {
+		t.Fatalf("sequence restarted: %d", s)
+	}
+	// The rebuilt table keeps its rules: never deleted, and only read/handled may change.
+	if _, err = db.Exec("DELETE FROM inbox_item WHERE id='m1'"); err == nil {
+		t.Fatal("a notice was deleted")
+	}
+	if _, err = db.Exec("UPDATE inbox_item SET summary='edited' WHERE id='m1'"); err == nil {
+		t.Fatal("a notice was rewritten")
+	}
+	if _, err = db.Exec("INSERT INTO comment(id,workspace_id,issue_id,author_id,body,created_at) VALUES('c1','w','i','a','hi','2027-01-01')"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("INSERT INTO comment_mention(comment_id,actor_id) VALUES('c1','a')"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("INSERT INTO comment_mention(comment_id,actor_id) VALUES('c1','nobody')"); err == nil {
+		t.Fatal("a mention of nobody was stored")
+	}
+}

@@ -156,7 +156,7 @@ describe('inbox project, milestone and sprint notices',()=>{
   const closed=screen.getByRole('article',{name:/closed the sprint/});
   expect(within(closed).getByText('Sprint closed')).toBeInTheDocument();
   expect(within(closed).queryByText('Their note')).toBeNull();
-  expect(Object.keys(KIND_LABEL).sort()).toEqual(['assigned','budget_alert','input_answered','input_requested','milestone_state','project_health','review_requested','sprint_closed','sprint_started','triage_filed','work_accepted','work_reopened','work_returned']);
+  expect(Object.keys(KIND_LABEL).sort()).toEqual(['assigned','budget_alert','input_answered','input_requested','mentioned','milestone_state','project_health','review_requested','sprint_closed','sprint_started','triage_filed','work_accepted','work_reopened','work_returned']);
  });
  it('leads to the project, the milestone’s project and the sprint',async()=>{
   mount([proj(),mile,spr('sprint_closed','Maya closed the sprint Sprint 1: 1 of 3 issues done, 2 unfinished')]);

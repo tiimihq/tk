@@ -4,6 +4,8 @@ import {FIELD_LABELS,dirtyKeys,fieldsOf,mergeLatest,offeredMoves,patchOf,type Fi
 import {ago,until,errorCode,errorField,errorText} from '../../../../packages/ui/format';
 import {ActorName,Badge,Button,Notice,Props,Sheet} from '../ui';
 import {Provenance} from './Provenance';
+import {Comments} from './Comments';
+import {AttemptTimeline} from './AttemptTimeline';
 import {CustomFieldInputs} from './CustomFields';
 import {UsagePanel} from './UsagePanel';
 import {ForecastPanel} from './Forecast';
@@ -29,6 +31,8 @@ export function Inspector({client,issue,team,tick,canEdit,onSaved,onClose}:{clie
  const [base,setBase]=useState<Fields>(()=>fieldsOf(issue)),[baseRev,setBaseRev]=useState(issue.revision),[draft,setDraft]=useState<Fields>(()=>fieldsOf(issue));
  const [status,setStatus]=useState<Status>(issue.status),[latest,setLatest]=useState<Fields|null>(null),[conflicts,setConflicts]=useState<FieldKey[]>([]),[remote,setRemote]=useState<Issue|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirmClose,setConfirmClose]=useState(false);
+ // Bumped when a person answers or cancels a run, so the attempts are read again.
+ const [runs,setRuns]=useState(0);
  const [defs,setDefs]=useState<FieldDef[]>([]),[ready,setReady]=useState<Readiness|null>(null),[claims,setClaims]=useState<Claim[]>([]),[attempts,setAttempts]=useState<Attempt[]>([]);
  const [projects,setProjects]=useState<ProjectSummary[]>([]),[milestones,setMilestones]=useState<MilestoneView[]>([]);
  const [files,setFiles]=useState<Attachment[]>([]),[offer,setOffer]=useState<Draft|null>(null);
@@ -69,7 +73,7 @@ export function Inspector({client,issue,team,tick,canEdit,onSaved,onClose}:{clie
  useEffect(()=>{adopt(issue);setError('');setNotice('');setConfirmClose(false)},[issue.id]); // eslint-disable-line react-hooks/exhaustive-deps
  // Someone else saved while this is open: adopt silently if nothing is being edited, otherwise offer to merge.
  useEffect(()=>{let alive=true;client.get(issue.id).then(l=>{if(!alive||l.revision===baseRev)return;if(!isDirty)adopt(l);else setRemote(l)}).catch(()=>{});return()=>{alive=false}},[client,issue.id,tick]); // eslint-disable-line react-hooks/exhaustive-deps
- useEffect(()=>{let alive=true;client.readiness(issue.id).then(r=>{if(alive)setReady(r)}).catch(()=>{});client.fields().then(l=>{if(alive)setDefs(l.fields)}).catch(()=>{});client.claims(issue.id).then(c=>{if(alive)setClaims(c)}).catch(()=>{});client.attempts(issue.id).then(a=>{if(alive)setAttempts(a)}).catch(()=>{});return()=>{alive=false}},[client,issue.id,baseRev,tick]);
+ useEffect(()=>{let alive=true;client.readiness(issue.id).then(r=>{if(alive)setReady(r)}).catch(()=>{});client.fields().then(l=>{if(alive)setDefs(l.fields)}).catch(()=>{});client.claims(issue.id).then(c=>{if(alive)setClaims(c)}).catch(()=>{});client.attempts(issue.id).then(a=>{if(alive)setAttempts(a)}).catch(()=>{});return()=>{alive=false}},[client,issue.id,baseRev,tick,runs]);
 
  // The projects work can be linked to, and the milestones of the chosen one.
  useEffect(()=>{let alive=true;client.projects({includeArchived:true}).then(l=>{if(alive)setProjects(l)}).catch(()=>{});return()=>{alive=false}},[client,tick]);
@@ -159,13 +163,36 @@ export function Inspector({client,issue,team,tick,canEdit,onSaved,onClose}:{clie
   {ready&&ready.missing.length>0&&<ul className="bullets">{ready.missing.map(m=><li key={m.field+m.code}><strong>{FIELD_LABELS[m.field as FieldKey]??m.field}</strong>: {m.message}</li>)}</ul>}
   {ready?.blocked&&<p className="muted">Blocked by another issue; it can still be Ready, but it will not be picked up until the blocker is done.</p>}
   {moves.length>0&&<div className="actions">{moves.map(m=><Button key={m} tone={m==='canceled'?'danger':m==='ready'?'primary':'plain'} disabled={busy||isDirty||(m==='ready'&&ready!==null&&!ready.ready)} title={isDirty?'Save your changes first':m==='ready'&&ready&&!ready.ready?'Not ready yet':undefined} onClick={()=>move(m)}>{m==='canceled'?'CANCEL ISSUE':`MOVE TO ${STATUS_NAMES[m].toUpperCase()}`}</Button>)}</div>}
-  {status==='done'&&<p className="muted">Reopening finished work is done from Reviews.</p>}
+  {status==='done'&&canEdit&&<ReopenDone client={client} issue={issue} busy={busy} onReopened={(i,message)=>{onSaved(i);setNotice(message)}}/>}
   {(status==='in_progress'||status==='in_review')&&<p className="muted">Work moves forward by being claimed and then reviewed, not by dragging it.</p>}
 
   <div className="section-title">Work</div>
   <Props items={[['CLAIM',active?<span><ActorName name={names.get(active.holderId)??'Someone'} kind={team.find(t=>t.id===active.holderId)?.kind??'agent'}/> · lease {until(active.expiresAt,Date.now())}</span>:'Nobody holds it']]}/>
-  {attempts.length>0?<ul className="bullets">{attempts.map(a=><li key={a.id}>Attempt {a.number} by <ActorName name={names.get(a.actorId)??'Someone'} kind="agent"/> · {a.state}{a.summary?` · ${clip(a.summary)}`:''}</li>)}</ul>:<p className="muted">No attempts yet.</p>}
+  <AttemptTimeline client={client} issueId={issue.id} attempts={attempts} team={team} tick={tick+runs} canAct={canEdit} onChanged={()=>setRuns(n=>n+1)}/>
   <ForecastPanel client={client} issue={issue} team={team} tick={tick} canEdit={canEdit}/>
   <UsagePanel client={client} issue={issue} tick={tick}/>
+  <Comments client={client} issue={issue} team={team} tick={tick} canComment={canEdit}/>
  </Sheet>;
+}
+
+/**
+ * Reopens accepted work in place (B030): with a reason, by its reviewer, or by its owner when it has none. The service
+ * refuses anything else in plain words, for example work that was imported as done rather than accepted through review.
+ */
+function ReopenDone({client,issue,busy,onReopened}:{client:TiimiClient;issue:Issue;busy:boolean;onReopened:(i:Issue,message:string)=>void}){
+ const [open,setOpen]=useState(false),[why,setWhy]=useState(''),[working,setWorking]=useState(false),[error,setError]=useState('');
+ const op=useRef<{sig:string;id:string}|null>(null);
+ async function reopen(){
+  const sig=`${issue.id}:${why.trim()}`;if(op.current?.sig!==sig)op.current={sig,id:crypto.randomUUID()};
+  setWorking(true);setError('');
+  try{const d=await client.reopenWork({operationId:op.current.id,issueId:issue.id,reason:why.trim()});setOpen(false);setWhy('');onReopened(d.issue,`Reopened: ${issue.identifier} is ${STATUS_NAMES[d.issue.status]??d.issue.status} again. The acceptance and your reason stay on record.`)}
+  catch(e){setError(errorText(e))}finally{setWorking(false)}
+ }
+ if(!open)return <div className="actions"><span className="muted">Found a problem after it was accepted?</span><Button disabled={busy} onClick={()=>setOpen(true)}>REOPEN…</Button></div>;
+ return <div className="reopen-form">
+  {error&&<Notice kind="alert">{error}</Notice>}
+  <label>What is wrong with the accepted work?<textarea className="compact" autoFocus value={why} maxLength={2000} onChange={e=>setWhy(e.target.value)}/></label>
+  <div className="actions"><Button tone="danger" busy={working} disabled={busy||!why.trim()} onClick={()=>void reopen()}>REOPEN WORK</Button><Button onClick={()=>{setOpen(false);setWhy('');setError('')}}>CANCEL</Button></div>
+  <p className="muted">It goes back to Ready (or In progress, if it is still claimed). Only its reviewer, or its owner when it has none, can reopen it.</p>
+ </div>;
 }

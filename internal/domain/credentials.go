@@ -53,7 +53,7 @@ var methodAccess = map[string]MethodAccess{
 	"usage.summary": {Scope: ScopeIssuesRead}, "usage.cost": {Scope: ScopeIssuesRead}, "forecasts.get": {Scope: ScopeIssuesRead}, "budgets.list": {Scope: ScopeIssuesRead}, "budgets.alerts": {Scope: ScopeIssuesRead}, "pricing.rates": {Scope: ScopeIssuesRead}, "usage.events": {Scope: ScopeIssuesRead}, "usage.adjustments": {Scope: ScopeIssuesRead},
 
 	"issues.create": {Scope: ScopeIssuesCreate}, "issues.file": {Scope: ScopeIssuesCreate},
-	"issues.provenance": {Scope: ScopeIssuesRead}, "fields.list": {Scope: ScopeIssuesRead}, "fields.events": {Scope: ScopeIssuesRead}, "schema.describe": {Scope: ScopeIssuesRead},
+	"issues.provenance": {Scope: ScopeIssuesRead}, "comments.list": {Scope: ScopeIssuesRead}, "fields.list": {Scope: ScopeIssuesRead}, "fields.events": {Scope: ScopeIssuesRead}, "schema.describe": {Scope: ScopeIssuesRead},
 
 	// An actor's inbox is its own: it can read and mark only notices addressed to it. Preferences are a person's.
 	"inbox.list": {Scope: ScopeIssuesRead}, "inbox.count": {Scope: ScopeIssuesRead}, "inbox.mark_read": {Scope: ScopeIssuesRead}, "inbox.mark_done": {Scope: ScopeIssuesRead},
@@ -75,7 +75,7 @@ var methodAccess = map[string]MethodAccess{
 	"milestones.create": {HumanOnly: true}, "milestones.update": {HumanOnly: true}, "milestones.set_state": {HumanOnly: true},
 
 	"issues.update": {Scope: ScopeIssuesUpdate}, "issues.link": {Scope: ScopeIssuesUpdate}, "issues.unlink": {Scope: ScopeIssuesUpdate},
-	"issues.reorder": {Scope: ScopeIssuesUpdate}, "issues.merge_duplicate": {Scope: ScopeIssuesUpdate}, "forecasts.set": {Scope: ScopeIssuesUpdate},
+	"issues.reorder": {Scope: ScopeIssuesUpdate}, "comments.add": {Scope: ScopeIssuesUpdate}, "issues.merge_duplicate": {Scope: ScopeIssuesUpdate}, "forecasts.set": {Scope: ScopeIssuesUpdate},
 
 	"issues.transition": {Scope: ScopeIssuesTransition},
 

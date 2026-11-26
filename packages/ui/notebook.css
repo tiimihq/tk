@@ -191,7 +191,9 @@ label.check,.checks label{display:flex;align-items:center;gap:8px;min-height:24p
 .card-wrap input.pick,input.pick{width:24px;height:24px}
 .md-tool{min-width:24px}
 header .workspace-name{padding-block:3px}
-/* B022: a dark theme draws native controls (checkboxes, scrollbars, pickers) dark too, instead of white boxes. */
+/* B022: native controls (checkboxes, selects, scrollbars, pickers) follow the theme, never the Mac's appearance: Notebook
+   is light, so its controls stay light when macOS is dark; a dark theme draws them dark. */
+:root{color-scheme:light}
 :root[data-appearance=dark]{color-scheme:dark}
 
 /* Working views share a compact control height and let labels wrap independently. */
@@ -425,3 +427,50 @@ header .workspace-name{padding-block:3px}
 .bulk-set { display: flex; align-items: center; gap: 6px }
 .bulk-set select { margin: 0 }
 .bulk-failures { margin: 8px 0; padding-left: 20px; font-size: 13px }
+/* B023/B024: an agent's access. Credentials, issuing one, and the secret shown once. */
+.agent-access { margin-top: 8px }
+.agent-access > .top { align-items: center }
+.credentials-table td { vertical-align: top }
+.credentials-table td:last-child { text-align: right; min-width: 120px }
+.issue-credential { margin: 12px 0 }
+.issue-credential .scopes { border: 0; padding: 0; margin: 4px 0 12px }
+.issue-credential .scopes legend { font-weight: 600; margin-bottom: 4px; padding: 0 }
+.issue-credential .scopes label.check { align-items: flex-start }
+.issue-credential .scopes label.check input { margin-top: 2px }
+.issued-secret { border: 1px solid var(--border-default); border-radius: 4px; padding: 12px 16px; margin: 12px 0; background: var(--surface-card) }
+.issued-secret input { font: 13px var(--font-mono) }
+.config-snippet { max-height: none }
+.credentials-table .when { white-space: nowrap }
+.revoke-form { text-align: left; min-width: 220px }
+.revoke-form .actions { margin-top: 6px }
+/* B042: comments on an issue, and choosing a teammate to mention. */
+.comments { margin-top: 8px }
+.comment-list { list-style: none; margin: 0; padding: 0 }
+.comment { border-top: 1px solid var(--border-default); padding: 10px 0 }
+.comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 4px; font-size: 13px }
+.comment-composer { position: relative; margin-top: 10px }
+.comment-composer textarea { margin-bottom: 8px }
+.mention-list { list-style: none; margin: -6px 0 8px; padding: 4px; border: 1px solid var(--text-muted); border-radius: 5px; background: var(--surface-card); max-width: 320px }
+.mention-list li { padding: 6px 8px; border-radius: 4px; cursor: pointer }
+.mention-list li.active { outline: 2px solid var(--text-primary); outline-offset: -2px }
+/* B025: the runs on an issue. Each attempt opens to its sessions and what it recorded, in order. */
+.attempts { margin: 8px 0 }
+.handoff { border-left: 3px solid var(--border-default); padding: 4px 12px; margin: 8px 0 12px }
+.handoff p { margin: 4px 0 }
+.attempt { border-top: 1px solid var(--border-default); padding: 8px 0 }
+.attempt > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; min-height: 32px }
+.attempt .eyebrow { margin-top: 8px }
+.sessions { list-style: none; padding: 0; margin: 4px 0 8px; font-size: 13px; overflow-wrap: anywhere }
+.attempt-events { list-style: none; margin: 8px 0; padding: 0 0 0 12px; border-left: 2px solid var(--border-default) }
+.attempt-events .event { padding: 6px 0 6px 8px; font-size: 13px }
+.attempt-events .event-label { font-weight: 600 }
+.attempt-events .event.late { opacity: .85 }
+.agent-text { white-space: pre-wrap; overflow-wrap: anywhere }
+.answer-form { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: end }
+.answer-form label { flex: 1 1 260px }
+.answer-form textarea { margin: 4px 0 0 }
+/* A flex summary loses its disclosure triangle; show one, so a closed run reads as something to open. */
+.attempt > summary { list-style: none }
+.attempt > summary::-webkit-details-marker { display: none }
+.attempt > summary::before { content: '▸'; width: 1em; color: var(--text-primary) }
+.attempt[open] > summary::before { content: '▾' }

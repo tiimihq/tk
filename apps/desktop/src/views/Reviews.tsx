@@ -1,8 +1,9 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {EvidenceItem,Hello,Submission,SubmissionDetail,TiimiClient,Teammate} from '../../../../packages/client';
 import {ago,errorCode,errorText} from '../../../../packages/ui/format';
 import {ActorName,Badge,Button,Empty,Notice,Page,Props,Sheet} from '../ui';
 import {UsagePanel} from './UsagePanel';
+import {STATUS_LABELS} from './labels';
 
 export function EvidenceRow({item}:{item:EvidenceItem}){
  const e=item.evidence,failed=e.kind==='check'&&e.result==='fail';
@@ -27,9 +28,9 @@ export function Inbox({items,names,selectedId,onOpen,now}:{items:Submission[];na
  </button>)}</div>;
 }
 
-export function SubmissionView({detail,names,canDecide,busy,error,onAccept,onReturn,onReload,onClose,client,tick,now}:{detail:SubmissionDetail;names:Map<string,string>;canDecide:boolean;busy:boolean;error:string;onAccept:(note:string)=>void;onReturn:(reason:string)=>void;onReload:()=>void;onClose:()=>void;client:TiimiClient;tick:number;now:number}){
+export function SubmissionView({detail,names,canDecide,busy,error,onAccept,onReturn,onReopen,onReload,onClose,client,tick,now}:{detail:SubmissionDetail;names:Map<string,string>;canDecide:boolean;busy:boolean;error:string;onAccept:(note:string)=>void;onReturn:(reason:string)=>void;/** Reopen accepted work with a reason (its reviewer, or its owner when there is no reviewer). */onReopen?:(reason:string)=>void;onReload:()=>void;onClose:()=>void;client:TiimiClient;tick:number;now:number}){
  const s=detail.submission,i=detail.issue,pending=s.state==='pending';
- const [note,setNote]=useState(''),[reason,setReason]=useState(''),[returning,setReturning]=useState(false);
+ const [note,setNote]=useState(''),[reason,setReason]=useState(''),[returning,setReturning]=useState(false),[reopening,setReopening]=useState(false),[why,setWhy]=useState('');
  return <Sheet label={`Review ${s.issueIdentifier}`}>
   <div className="top"><h2>{s.issueIdentifier} · {s.issueTitle}</h2><Button onClick={onClose}>CLOSE</Button></div>
   <Props items={[['STATE',<Badge tone={pending?'blue':s.state==='accepted'?'sage':'neutral'}>{s.state}</Badge>],['SUBMITTED BY',<ActorName name={names.get(s.submittedBy)??'Someone'} kind="agent"/>],['ATTEMPT',s.number],['WAITING',pending?ago(s.submittedAt,now):'—'],['OWNER',i.ownerId?names.get(i.ownerId)??'Someone':'Unassigned'],['REVIEWER',i.reviewerId?names.get(i.reviewerId)??'Someone':'Owner reviews']]}/>
@@ -55,6 +56,12 @@ export function SubmissionView({detail,names,canDecide,busy,error,onAccept,onRet
      <Button tone="primary" disabled={busy||s.briefStale} onClick={()=>onAccept(note)}>ACCEPT</Button><Button disabled={busy} onClick={()=>setReturning(true)}>RETURN…</Button></>}
   </div>}
   {pending&&!canDecide&&<p className="muted">Only a person can accept or return work.</p>}
+  {s.state==='accepted'&&i.status==='done'&&canDecide&&onReopen&&<div className="actions reopen">
+   {reopening?<><label className="grow">What is wrong with the accepted work?<textarea className="compact" autoFocus value={why} maxLength={2000} onChange={e=>setWhy(e.target.value)}/></label>
+     <Button tone="danger" disabled={busy||!why.trim()} onClick={()=>onReopen(why.trim())}>REOPEN WORK</Button><Button onClick={()=>{setReopening(false);setWhy('')}}>CANCEL</Button>
+     <p className="muted">It goes back to Ready (or In progress, if it is still claimed). The acceptance and your reason both stay on record.</p></>
+    :<><span className="muted">Found a problem after accepting? Only its reviewer, or its owner when it has none, can reopen it.</span><Button onClick={()=>setReopening(true)}>REOPEN…</Button></>}
+  </div>}
  </Sheet>;
 }
 
@@ -72,16 +79,23 @@ export function Reviews({client,hello,tick,id,onOpen,onChanged}:{client:TiimiCli
   })();return()=>{alive=false}},[client,hello,tick,decided]);
  useEffect(()=>{setActionError('')},[id]); // a message about one submission must not follow you to another, but must survive its own re-read
  useEffect(()=>{if(!id){setDetail(null);return}let alive=true;client.submission(id).then(d=>{if(alive){setDetail(d);setError('')}}).catch(e=>{if(alive){setDetail(null);setError(errorText(e))}});return()=>{alive=false}},[client,id,tick,reread]);
+ // A retried reopen with the same reason is the same request.
+ const reopenRef=useRef<{sig:string;id:string}|null>(null);
+ const reopenOp=(sig:string)=>{if(reopenRef.current?.sig!==sig)reopenRef.current={sig,id:crypto.randomUUID()};return reopenRef.current.id};
+ const [outcome,setOutcome]=useState('');
+ useEffect(()=>{setOutcome('')},[id]);
  async function decide(fn:()=>Promise<unknown>){setBusy(true);setActionError('');try{await fn();onChanged();setReread(n=>n+1)}catch(e){setActionError(errorText(e));if(errorCode(e)==='stale_submission')setReread(n=>n+1)}finally{setBusy(false)}}
  const pending=items.filter(i=>i.state==='pending').length;
  return <Page eyebrow="ENGINEERING / REVIEWS" title="Work waiting for a person." lede="A finished run is not an accepted result. You decide what is done.">
   {error&&<Notice kind="alert">{error}</Notice>}
+  {outcome&&<Notice kind="status">{outcome}</Notice>}
   <div className="filters"><span className="muted" aria-live="polite">{loading?'Loading…':`${pending} waiting`}</span><div className="seg"><button aria-pressed={!decided} onClick={()=>setDecided(false)}>Waiting</button><button aria-pressed={decided} onClick={()=>setDecided(true)}>Waiting + decided</button></div></div>
   {!loading&&!items.length?<Empty title="Nothing to review.">When an agent submits work with evidence, it appears here, highest priority first.</Empty>
   :<div className="split"><Inbox items={items} names={names} selectedId={id} onOpen={onOpen} now={now}/>
    {detail?<SubmissionView detail={detail} names={names} canDecide={hello?.actor.kind==='human'} busy={busy} error={actionError} client={client} tick={tick} now={now} onClose={()=>onOpen(undefined)} onReload={()=>setReread(n=>n+1)}
      onAccept={note=>decide(()=>client.acceptWork({operationId:crypto.randomUUID(),submissionId:detail.submission.id,reviewToken:detail.submission.reviewToken,note:note.trim()||undefined}))}
-     onReturn={reason=>decide(()=>client.returnWork({operationId:crypto.randomUUID(),submissionId:detail.submission.id,reason:reason.trim()}))}/>
+     onReturn={reason=>decide(()=>client.returnWork({operationId:crypto.randomUUID(),submissionId:detail.submission.id,reason:reason.trim()}))}
+     onReopen={reason=>decide(async()=>{const d=await client.reopenWork({operationId:reopenOp(`${detail.issue.id}:${reason}`),issueId:detail.issue.id,reason});setOutcome(`${detail.submission.issueIdentifier} reopened: it is ${STATUS_LABELS[d.issue.status]??d.issue.status} again. The acceptance and your reason stay on record.`)})}/>
    :<p className="muted">Choose a submission to read what was done and what evidence came with it.</p>}</div>}
  </Page>;
 }

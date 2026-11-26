@@ -76,7 +76,7 @@ var Capabilities = []string{
 	"metrics.query", "metrics.records", "metrics.definitions", "workspace.get", "workspace.rename", "search.status", "search.rebuild", "attachments.add", "attachments.list", "attachments.get", "attachments.detach", "drafts.get", "drafts.put", "drafts.discard", "views.list", "views.create", "views.update", "views.delete",
 	"rules.list", "rules.get", "rules.events", "rules.presets", "rules.create", "rules.update", "rules.archive", "rules.restore", "rules.adopt",
 	"fields.list", "fields.events", "fields.create", "fields.update", "fields.archive", "fields.restore",
-	"issues.file", "issues.merge_duplicate", "issues.provenance", "schema.describe", "issues.decline", "issues.defer", "issues.split",
+	"issues.file", "issues.merge_duplicate", "issues.provenance", "schema.describe", "issues.decline", "issues.defer", "issues.split", "comments.list", "comments.add",
 	"sprints.list", "sprints.get", "sprints.events", "sprints.report", "sprints.create", "sprints.update", "sprints.add_issues", "sprints.remove_issues", "sprints.start", "sprints.close", "sprints.cancel",
 	"projects.list", "projects.get", "projects.events", "projects.create", "projects.update", "projects.archive", "projects.restore", "milestones.create", "milestones.update", "milestones.set_state",
 	"inbox.list", "inbox.count", "inbox.mark_read", "inbox.mark_done", "inbox.preferences", "inbox.set_preference",
@@ -883,6 +883,20 @@ func DispatchAs(ctx context.Context, s *app.Service, p domain.Principal, rt *Run
 			return nil, e
 		}
 		return s.Defer(ctx, c, in)
+	case "comments.list":
+		var in struct {
+			IssueID string `json:"issueId"`
+		}
+		if e := decode(r.Input, &in); e != nil {
+			return nil, e
+		}
+		return s.Comments(ctx, c, in.IssueID)
+	case "comments.add":
+		var in domain.AddComment
+		if e := decode(r.Input, &in); e != nil {
+			return nil, e
+		}
+		return s.AddComment(ctx, c, in)
 	case "issues.split":
 		var in domain.Split
 		if e := decode(r.Input, &in); e != nil {
