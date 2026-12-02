@@ -474,3 +474,9 @@ header .workspace-name{padding-block:3px}
 .attempt > summary::-webkit-details-marker { display: none }
 .attempt > summary::before { content: '▸'; width: 1em; color: var(--text-primary) }
 .attempt[open] > summary::before { content: '▾' }
+.updates label.check { align-items: flex-start; margin-top: 16px }
+.updates label.check input { margin-top: 3px }
+.updates label.check span { display: flex; flex-direction: column; gap: 2px }
+.updates .release-notes { white-space: pre-line }
+.bullets.steps { padding-left: 22px } .bullets.steps li { margin: 6px 0 }
+pre.command { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px var(--font-mono); background: var(--surface-paper); border: 1px solid var(--border-default); border-radius: 6px; padding: 10px; margin: 8px 0 }

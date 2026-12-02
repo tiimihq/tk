@@ -29,6 +29,10 @@ type Supervisor struct {
 	Dir     string
 	Launch  Launcher
 	Timeout time.Duration // how long to wait for a started service to answer; default 5s
+	// Want is the service version this app ships. A running service of any other version (left behind by the app
+	// before an update, or by another install) is stopped and replaced by this app's own, so after an update the
+	// window and its services are the same release. "" or "dev" keeps whatever is running.
+	Want string
 
 	mu sync.Mutex
 }
@@ -53,7 +57,16 @@ func (s *Supervisor) Ensure(ctx context.Context) (Hello, error) {
 	}
 	h, err := hello()
 	if err == nil {
-		return h, nil
+		if !s.stale(h) {
+			return h, nil
+		}
+		if err = s.retire(ctx, h); err != nil {
+			return h, err
+		}
+		h, err = hello()
+	}
+	if err == nil {
+		return h, nil // something else started a service meanwhile
 	}
 	if !errors.Is(err, ErrUnavailable) {
 		return h, err // a structured refusal (for example a protocol mismatch) is not an outage
@@ -80,6 +93,29 @@ func (s *Supervisor) Ensure(ctx context.Context) (Hello, error) {
 		}
 		if time.Now().After(deadline) || ctx.Err() != nil {
 			return h, fmt.Errorf("the local service did not start: %w", err)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// stale says whether a running service is a different release from this app.
+func (s *Supervisor) stale(h Hello) bool {
+	return s.Want != "" && s.Want != "dev" && s.Launch != nil && h.ServiceVersion != s.Want
+}
+
+// retire stops a service of another version and waits for it to go. Stopping drains calls in flight for up to 10s.
+func (s *Supervisor) retire(ctx context.Context, h Hello) error {
+	if _, err := s.Client.Call(ctx, Request{Protocol: domain.Protocol, WorkspaceID: h.WorkspaceID, Method: "service.shutdown", Input: json.RawMessage("{}")}); err != nil && !errors.Is(err, ErrUnavailable) {
+		return fmt.Errorf("a Tiimi service of version %s is running for this workspace and could not be stopped for this version (%s): %w", h.ServiceVersion, s.Want, err)
+	}
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		_, err := s.Client.Call(ctx, Request{Protocol: domain.Protocol, Method: "hello"})
+		if errors.Is(err, ErrUnavailable) {
+			return nil
+		}
+		if time.Now().After(deadline) || ctx.Err() != nil {
+			return fmt.Errorf("the Tiimi service of version %s for this workspace did not stop", h.ServiceVersion)
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

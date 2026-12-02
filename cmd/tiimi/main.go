@@ -11,11 +11,13 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"github.com/tiimihq/tk/cmd/tiimi/updates"
 	"github.com/tiimihq/tk/internal/domain"
 	"github.com/tiimihq/tk/internal/localapi"
 	"github.com/tiimihq/tk/internal/workspaces"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/updater"
 )
 
 //go:embed all:assets
@@ -28,6 +30,7 @@ type Bridge struct {
 	manager *workspaces.Manager
 	app     *application.App
 	window  *application.WebviewWindow
+	updates *updates.Controller
 }
 
 // Call never carries an agent credential: the window is the person. A transport failure restarts the current
@@ -44,7 +47,9 @@ func (b *Bridge) Call(call context.Context, request localapi.Request) localapi.R
 	}
 	var result any
 	var e error
-	if workspaces.IsDesktop(request.Method) {
+	if isUpdate(request.Method) {
+		result, e = b.updateCall(request.Method, request.Input)
+	} else if workspaces.IsDesktop(request.Method) {
 		var r workspaces.DesktopResult
 		r, e = b.manager.Desktop(ctx, request.Method, request.Input, b)
 		result = r
@@ -190,6 +195,9 @@ func launcher(dir string) (*exec.Cmd, error) {
 }
 
 func main() {
+	// Relaunched by an update to swap the new version in: that is all this process does, before it touches any
+	// workspace (Wails would do this too, but only once the workspace below had already been opened).
+	updater.HandleHelperMode()
 	home, e := os.UserConfigDir()
 	if e != nil {
 		log.Fatal(e)
@@ -199,12 +207,23 @@ func main() {
 	// The list of workspaces and new workspaces live under the app's own folder. New workspace folders get short
 	// names, because each workspace's service listens on a socket whose path macOS limits to 104 bytes.
 	base := filepath.Join(home, "Tiimi")
-	manager := workspaces.New(filepath.Join(base, "workspaces.json"), filepath.Join(base, "w"), func(d string) workspaces.Conn { return localapi.NewSupervisor(d, launcher) })
+	if b := smokeBase(); b != "" {
+		base, home = b, b // the update smoke's builds never see this Mac's real folders, even when macOS relaunches them
+		if *dir == "" {
+			*dir = filepath.Join(b, "ws")
+		}
+	}
+	// Each workspace's service is this release's own: one left running by an earlier version is replaced on open.
+	manager := workspaces.New(filepath.Join(base, "workspaces.json"), filepath.Join(base, "w"), func(d string) workspaces.Conn {
+		s := localapi.NewSupervisor(d, launcher)
+		s.Want = version
+		return s
+	})
 	// The preview builds used one fixed folder; it is adopted once, so nobody's existing work disappears.
 	status := manager.Start(context.Background(), *dir, filepath.Join(home, "Tiimi-P0"))
 	bridge := &Bridge{manager: manager}
 	var window *application.WebviewWindow
-	desktop := application.New(application.Options{Name: "Tiimi Preview", Description: "Local engineering notebook — P0", Services: []application.Service{application.NewService(bridge)}, Assets: application.AssetOptions{Handler: application.BundledAssetFileServer(assets)}, Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true}, SingleInstance: &application.SingleInstanceOptions{UniqueID: "dev.tiimi.p0", OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
+	desktop := application.New(application.Options{Name: appName, Description: "Local engineering notebook", Services: []application.Service{application.NewService(bridge)}, Assets: application.AssetOptions{Handler: application.BundledAssetFileServer(assets)}, Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true}, SingleInstance: &application.SingleInstanceOptions{UniqueID: bundleID, OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
 		if window != nil {
 			window.Restore()
 			window.Focus()
@@ -212,8 +231,10 @@ func main() {
 	}}})
 	window = desktop.Window.NewWithOptions(application.WebviewWindowOptions{Title: "Tiimi", Width: 1100, Height: 800, MinWidth: 640, MinHeight: 500, URL: "/"})
 	bridge.app, bridge.window = desktop, window
+	bridge.updates = newUpdates(desktop, base)
 	bridge.title(status)
 	bridge.native()
+	bridge.watchUpdates()
 	configureSmoke(desktop, window, bridge)
 	if e = desktop.Run(); e != nil {
 		log.Fatal(e)

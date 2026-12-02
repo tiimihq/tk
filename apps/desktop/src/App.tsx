@@ -17,6 +17,7 @@ import {Sprints} from './views/Sprints';
 import {Templates} from './views/Templates';
 import {Usage} from './views/Usage';
 import {NotificationPreferences} from './views/NotificationPreferences';
+import {Updates} from './views/Updates';
 import {Settings,inSettings} from './views/Settings';
 import {Appearance} from './views/Appearance';
 import {Import} from './views/Import';
@@ -29,7 +30,7 @@ const tabs=(alerts:number,unread:number,triage:number):TabItem[]=>[{id:'issues',
  {id:'analytics',label:'Analytics'},{id:'backlog',label:triage>0?`Backlog (${triage})`:'Backlog'},{id:'projects',label:'Projects'}];
 
 /** The name of each screen, for the window title, the announcement on arrival and the palette's "Go to" commands. */
-export const SCREEN_TITLES:Record<Exclude<Route['name'],'notfound'>,string>={backlog:'Backlog',notifications:'Notification preferences',settings:'Settings',issues:'Issues',inbox:'Inbox',projects:'Projects',sprints:'Sprints',reviews:'Reviews',teammates:'Teammates',usage:'Usage',connections:'Connections',fields:'Fields',templates:'Templates',analytics:'Analytics',workspaces:'Workspaces',appearance:'Appearance',import:'Import'};
+export const SCREEN_TITLES:Record<Exclude<Route['name'],'notfound'>,string>={backlog:'Backlog',notifications:'Notification preferences',updates:'Updates',settings:'Settings',issues:'Issues',inbox:'Inbox',projects:'Projects',sprints:'Sprints',reviews:'Reviews',teammates:'Teammates',usage:'Usage',connections:'Connections',fields:'Fields',templates:'Templates',analytics:'Analytics',workspaces:'Workspaces',appearance:'Appearance',import:'Import'};
 export const routeTitle=(r:Route)=>r.name==='notfound'?'Page not found':SCREEN_TITLES[r.name]+('id' in r&&r.id?` · ${r.id}`:'');
 
 function useRoute():[Route,(r:Route)=>void]{
@@ -57,6 +58,7 @@ export function App({client,fixture=false}:{client:TiimiClient;fixture?:boolean}
 
  // B020: the palette, quick capture, the shortcuts list, deep links and what the app says when a link cannot be followed.
  const [overlay,setOverlay]=useState<Overlay>(null),[request,setRequest]=useState<IssuesRequest|null>(null);
+ const [updateOffer,setUpdateOffer]=useState('');
  const [note,setNote]=useState<{kind:'alert'|'status';text:string}|null>(null),[capture,setCapture]=useState<CaptureStatus|null>(null);
  const [switching,setSwitching]=useState<{target:WorkspaceView;hash:string}|null>(null),[switchBusy,setSwitchBusy]=useState(false),[switchError,setSwitchError]=useState('');
  const ask=(what:IssuesRequest['what'])=>{if(route.name!=='issues'||route.id)go({name:'issues'});setRequest(r=>({what,n:(r?.n??0)+1}))};
@@ -104,6 +106,7 @@ export function App({client,fixture=false}:{client:TiimiClient;fixture?:boolean}
    client.subscribe('capture',()=>openCaptureRef.current()),
    client.subscribe('palette',()=>setOverlay({kind:'palette'})),
    client.subscribe('shortcuts',()=>setOverlay({kind:'shortcuts'})),
+   client.subscribe('update',d=>{const v=(d as {offer?:{version?:string}}|undefined)?.offer?.version;if(v)setUpdateOffer(v)}),
   ];
   return()=>offs.forEach(f=>f());
  },[client]);
@@ -163,6 +166,7 @@ export function App({client,fixture=false}:{client:TiimiClient;fixture?:boolean}
   </header>
   {code!=='no_workspace'&&<Tabs label="Workspace navigation" items={tabs(alerts,unread,triage)} current={route.name} onSelect={id=>go({name:id as 'issues'|'backlog'|'reviews'|'teammates'|'usage'|'inbox'|'projects'|'sprints'|'analytics'})}/>}
   <main>
+   {updateOffer&&route.name!=='updates'&&<div className="dismissable"><Notice kind="info">Tiimi {updateOffer} is available. <a href={hrefFor({name:'updates'})} onClick={()=>setUpdateOffer('')}>Review the update</a> <button className="link-button" onClick={()=>setUpdateOffer('')}>Dismiss</button></Notice></div>}
    {note&&<div className="dismissable"><Notice kind={note.kind}>{note.text} <button className="link-button" onClick={()=>setNote(null)}>Dismiss</button></Notice></div>}
    {code==='no_workspace'?<Workspaces client={client} firstRun/>:<>
    {error&&!hello&&code!=='no_workspace'&&<Notice kind="alert">{error} Tiimi keeps trying. <Button onClick={reconnect}>TRY AGAIN NOW</Button></Notice>}
@@ -175,6 +179,7 @@ export function App({client,fixture=false}:{client:TiimiClient;fixture?:boolean}
    {route.name==='sprints'&&<Sprints client={client} hello={hello} tick={tick} id={route.id} onChanged={reconnect}/>}
    {route.name==='projects'&&<Projects client={client} hello={hello} tick={tick} id={route.id} onChanged={reconnect}/>}
    {route.name==='notifications'&&<NotificationPreferences client={client} hello={hello}/>}
+   {route.name==='updates'&&<Updates client={client}/>}
    {route.name==='inbox'&&<Inbox client={client} hello={hello} tick={tick} onChanged={reconnect} onCounts={(_,u)=>setUnread(u)}/>}
    {route.name==='usage'&&<Usage client={client} hello={hello} tick={tick} onChanged={reconnect}/>}
    {route.name==='connections'&&<Connections client={client} hello={hello} tick={tick} onChanged={reconnect}/>}

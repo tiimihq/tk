@@ -21,6 +21,7 @@ const SECONDARY={
  'issue-formatting':flow('#/issues','.issue-composer .md-tools','+ NEW ISSUE','Formatting'),
  'field-edit':flow('#/fields','.choice-editor','EDIT…'),
  'field-archive':flow('#/fields','.raised.danger','ARCHIVE…'),
+ 'updates-available':flow('#/settings/updates','.release-notes','CHECK NOW'),
 };
 
 const SCREENS={

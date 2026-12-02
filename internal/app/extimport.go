@@ -245,7 +245,7 @@ func (s *Service) buildImportPlan(ctx context.Context, tx *sql.Tx, c domain.Cont
 		pv.Warnings = append(pv.Warnings, fmt.Sprintf("%d %s in the file %s not mapped to a person, so no one is made the owner for them. Their names are kept in each issue's record.", unmappedPeople, pluralize(unmappedPeople, "assignee", "assignees"), pluralize(unmappedPeople, "is", "are")))
 	}
 	if started > 0 {
-		pv.Warnings = append(pv.Warnings, fmt.Sprintf("%d %s started at the source. Imported work is never In progress (that needs a claim), so %s land in Triage; the source's state is kept.", started, pluralize(started, "issue was", "issues were"), pluralize(started, "it lands", "they land")))
+		pv.Warnings = append(pv.Warnings, fmt.Sprintf("%d %s started at the source. Imported work is never In progress (that needs a claim), so %s in Triage; the source's state is kept.", started, pluralize(started, "issue was", "issues were"), pluralize(started, "it lands", "they land")))
 	}
 	if noParent > 0 {
 		pv.Warnings = append(pv.Warnings, fmt.Sprintf("%d %s a parent that is not in this file or an earlier import, so %s imported without a parent.", noParent, pluralize(noParent, "issue names", "issues name"), pluralize(noParent, "it is", "they are")))

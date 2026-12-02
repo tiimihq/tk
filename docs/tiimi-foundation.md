@@ -14,7 +14,7 @@ sh scripts/build-desktop.sh
 open dist/Tiimi-Preview.app
 ```
 
-The app uses `~/Library/Application Support/Tiimi-P0`, separate from `~/.tk`. Its adjacent `tk-service` helper starts on demand and persists after closing the window. No login service is installed. The build uses local ad-hoc signing; it is **not** a notarized distribution or a configured updater. A Developer ID identity exists on the reference machine, but no external publication or notarization submission was performed.
+The app uses `~/Library/Application Support/Tiimi-P0`, separate from `~/.tk`. Its adjacent `tk-service` helper starts on demand and persists after closing the window. No login service is installed. The build uses local ad-hoc signing; it is **not** a notarized distribution, and a local build never updates itself. Release builds that can update themselves come from `scripts/release-desktop.sh` (see [releasing and updating](tiimi-release.md)). A Developer ID identity exists on the reference machine, but no external publication or notarization submission was performed.
 
 For an explicit scratch directory, start the service in a terminal:
 
@@ -254,6 +254,8 @@ echo '{}' | go run . tiimi call <data dir> metrics.definitions
 
 ## Importing from GitHub or Linear (experimental)
 
+**Step by step for a person moving over: [moving your work into Tiimi](tiimi-migration.md)** (the export commands, what the preview shows, what to do afterwards, and what to do when something is refused). The same steps are shown on the Import screen. The rest of this section is the reference.
+
 Bring issues in from a file you saved from the tracker. Tiimi reads the file; it never connects to GitHub or Linear and never changes them, and it asks for no tracker credential.
 
 ```sh
@@ -284,6 +286,10 @@ printf '%s' '{"sourceHome":"/Users/you/.tk"}' | go run . tiimi call /tmp/tiimi-s
 ```
 
 Use a scratch workspace, not your only copy of anything: the preview app is not yet a supported authority for real work. Original files are copied with checksums to `imports/<run>/` inside the workspace directory. Imported issues keep their old `LOC-n` identifiers as aliases. `legacy.finalize` (input `{"sourceHome":"…","confirm":"freeze-legacy-store"}`) makes legacy `tk` refuse writes to `local/store.json`; delete `local/MIGRATED_TO_TIIMI.json` to undo. Sessions, the outbox and usage ledgers are not imported, and freezing is refused while any are in flight.
+
+## Updates (experimental)
+
+Settings → This Mac → Updates (people only; agents do not see it). A release build checks once a day for a newer Tiimi on its channel (`stable` or `preview`) and shows a notice and the release notes; **nothing is downloaded or installed without the person**. A check sends Tiimi's version, the channel, `darwin` and the processor type, and nothing from any workspace; it can be turned off on the same screen. A download is verified before it can be used: the archive's Ed25519 signature against the public key built into the app (no unsigned path), then that it is this channel's app at the offered version, has both programs, is code-signed, and (when built with a team) is signed by that Developer team. RESTART TO UPDATE swaps the app in place, restores the old one if anything fails, and the new app replaces the workspace services the old one left running. A local (`dev`) build says it cannot update itself and offers nothing to press. How a release is made, the rollback strategy and what is untested: [releasing and updating](tiimi-release.md). **Limits:** only macOS; no delta updates, no scheduled install time, no "skip this version"; an older release is never offered; the real Developer ID, notarization, Intel and the Gatekeeper first-launch paths were not exercised.
 
 ## Screens (experimental)
 

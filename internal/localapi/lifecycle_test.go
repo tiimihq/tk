@@ -21,6 +21,9 @@ import (
 // `tk tiimi serve <dir>`, so lifecycle tests use a real separate process.
 func TestMain(m *testing.M) {
 	if dir := os.Getenv("TIIMI_TEST_SERVE_DIR"); dir != "" {
+		if v := os.Getenv("TIIMI_TEST_SERVE_VERSION"); v != "" {
+			Version = v
+		}
 		if err := Serve(context.Background(), dir); err != nil {
 			os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(1)
@@ -38,6 +41,15 @@ func testLauncher(counter *int, mu *sync.Mutex) Launcher {
 		cmd := exec.Command(os.Args[0])
 		cmd.Env = append(os.Environ(), "TIIMI_TEST_SERVE_DIR="+dir)
 		return cmd, nil
+	}
+}
+
+// versionLauncher starts a real helper that reports version v.
+func versionLauncher(v string, counter *int, mu *sync.Mutex) Launcher {
+	return func(dir string) (*exec.Cmd, error) {
+		cmd, err := testLauncher(counter, mu)(dir)
+		cmd.Env = append(cmd.Env, "TIIMI_TEST_SERVE_VERSION="+v)
+		return cmd, err
 	}
 }
 
@@ -428,4 +440,51 @@ func TestOnlyTheServiceUserMayConnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn.Close()
+}
+
+// After an update the window is a new release, but the workspace's service, which outlives the window, is still the
+// old one. Opening the workspace replaces it with this release's own, once, and the data is untouched.
+func TestSupervisorReplacesAServiceFromAnotherRelease(t *testing.T) {
+	dir := shortDir(t)
+	var launches int
+	var mu sync.Mutex
+	ctx := context.Background()
+	old := NewSupervisor(dir, versionLauncher("1.0.0", &launches, &mu))
+	old.Want = "1.0.0"
+	h, err := old.Ensure(ctx)
+	if err != nil || h.ServiceVersion != "1.0.0" {
+		t.Fatalf("%+v %v", h, err)
+	}
+	t.Cleanup(func() {
+		rawCall(t, NewClient(dir), h.WorkspaceID, "service.shutdown", "{}", nil)
+		waitGone(t, dir)
+	})
+	var issue domain.Issue
+	if err := rawCall(t, old, h.WorkspaceID, "issues.create", `{"operationId":"upd-0000001","title":"made before the update","description":""}`, &issue); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Ensure(ctx); err != nil || launches != 1 {
+		t.Fatalf("the same release is kept: %v launches=%d", err, launches)
+	}
+
+	updated := NewSupervisor(dir, versionLauncher("1.1.0", &launches, &mu))
+	updated.Want = "1.1.0"
+	h2, err := updated.Ensure(ctx)
+	if err != nil || h2.ServiceVersion != "1.1.0" || h2.InstanceID == h.InstanceID || h2.Epoch != h.Epoch || launches != 2 {
+		t.Fatalf("replaced: %+v %v launches=%d", h2, err, launches)
+	}
+	var got domain.Issue
+	if err := rawCall(t, updated, h2.WorkspaceID, "issues.get", `{"id":"`+issue.ID+`"}`, &got); err != nil || got.Title != "made before the update" {
+		t.Fatalf("the data survives: %+v %v", got, err)
+	}
+	if _, err := updated.Ensure(ctx); err != nil || launches != 2 {
+		t.Fatalf("replaced once, not on every open: %v launches=%d", err, launches)
+	}
+
+	// A local build keeps whatever is running.
+	dev := NewSupervisor(dir, versionLauncher("dev", &launches, &mu))
+	dev.Want = "dev"
+	if h3, err := dev.Ensure(ctx); err != nil || h3.ServiceVersion != "1.1.0" || launches != 2 {
+		t.Fatalf("dev: %+v %v launches=%d", h3, err, launches)
+	}
 }

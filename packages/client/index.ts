@@ -181,7 +181,7 @@ export interface RulePreset {id:string;version:number;name:string;description:st
 export interface CreateRule {operationId:string;name:string;description?:string;when:RuleWhen;requires:string[];message?:string}
 export interface UpdateRule {operationId:string;id:string;expectedRevision:string;name?:string;description?:string;when?:RuleWhen;requires?:string[];message?:string}
 export interface ImportMapping {projectId?:string;statuses?:Record<string,string>;identities?:Record<string,string>;types?:Record<string,string>;priorities?:Record<string,string>}
-export interface ImportSource {id:string;name:string;supported:boolean;how:string;limits:string[]}
+export interface ImportSource {id:string;name:string;supported:boolean;how:string;steps?:string[];command?:string;limits:string[]}
 export interface ImportDecision {sourceId:string;ref:string;title:string;action:'create'|'update'|'unchanged'|'conflict'|'skip';reason?:string;externalStatus:string;status:string;type:string;priority:string;issueId?:string}
 export interface ImportSkip {sourceId:string;reason:string}
 export interface ImportRun {id:string;source:string;sourceRef:string;digest:string;state:'running'|'completed'|'failed';total:number;created:number;updated:number;unchanged:number;conflicts:number;skipped:number;done:number;mapping:ImportMapping;warnings:string[];skips:ImportSkip[];error:string;startedAt:string;startedBy:string;finishedAt:string|null}
@@ -248,7 +248,12 @@ export type CostStatus='complete'|'partial'|'unpriced';
 export interface ModelCost {provider:string;model:string;events:number;tokens:UsageTotals;amount:string|null;status:CostStatus;priced:number;partial:number;unpriced:number;rates:PricingRate[];reasons:Record<string,number>;assumedStandard:number;approximate:number}
 /** An estimate of API list prices for the tokens, never an invoice. amount is exact dollars of what could be priced; when status is not complete it is a floor. */
 // Desktop shell (B020).
-export type DesktopEvent='capture'|'link'|'palette'|'shortcuts';
+export type DesktopEvent='capture'|'link'|'palette'|'shortcuts'|'update'|'update-progress';
+/** A newer release on this app's channel (B050). */
+export interface UpdateOffer {version:string;name?:string;notes?:string;publishedAt?:string;size?:number}
+/** The app's own updates. "off" comes with a problem saying why (a local build, or an app macOS runs from a read-only place). */
+export interface UpdateStatus {version:string;channel:string;problem?:string;state:'off'|'idle'|'checking'|'up-to-date'|'available'|'downloading'|'ready'|'error';offer?:UpdateOffer;error?:string;autoCheck:boolean;checkedAt?:string}
+export interface UpdateProgress {written:number;total:number;rate?:number}
 export interface CaptureStatus {keys:string;active:boolean;problem?:string}
 // Attachments and drafts (B019).
 export interface Attachment {id:string;issueId:string;name:string;mime:string;size:number;sha256:string;addedBy:string;addedAt:string;detachedAt:string|null;detachedBy:string|null;detachReason?:string}
@@ -351,6 +356,8 @@ export interface TiimiClient {hello():Promise<Hello>;search(q:Query):Promise<Res
  /** A tiimi:// link that arrived before the page was ready, handed over once ("" when none). */
  takeLink():Promise<string>;
  captureStatus():Promise<CaptureStatus>;
+ /** The desktop app's own updates: check, download and verify, then restart into the new version. Nothing installs until restartToUpdate. */
+ updateStatus():Promise<UpdateStatus>;checkForUpdate():Promise<UpdateStatus>;installUpdate():Promise<UpdateStatus>;restartToUpdate():Promise<UpdateStatus>;setUpdateAutoCheck(on:boolean):Promise<UpdateStatus>;
  /** Puts text on the system clipboard (a copied issue link). */
  copyText(text:string):Promise<void>;
  searchStatus():Promise<IndexStatus>;rebuildSearch():Promise<IndexStatus>;views():Promise<SavedView[]>;createView(input:{operationId:string;name:string;query:ViewQuery}):Promise<SavedView>;updateView(input:{operationId:string;id:string;expectedRevision:string;name?:string;query?:ViewQuery}):Promise<SavedView>;deleteView(input:{operationId:string;id:string;expectedRevision:string}):Promise<SavedView>;

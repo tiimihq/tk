@@ -15,6 +15,7 @@ import (
 // Test-only native WKWebView exercise. This hook is absent from ordinary builds.
 // It validates renderer/Go/socket/storage integration, not OS accessibility or IME.
 func configureSmoke(app *application.App, window *application.WebviewWindow, b *Bridge) {
+	updateSmoke(app, b)
 	result := os.Getenv("TIIMI_SMOKE_RESULT")
 	if result == "" {
 		return

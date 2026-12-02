@@ -67,14 +67,15 @@ export function usageSentence(t:UsageTotals):string{
  return d.complete?base:`${base} · partial (not reported: ${d.missing.join(', ')})`;
 }
 
-export type Route={name:'backlog';id?:string}|{name:'notifications'}|{name:'settings'}|{name:'usage'}|{name:'issues';id?:string}|{name:'reviews';id?:string}|{name:'teammates';id?:string}|{name:'connections'}|{name:'fields'}|{name:'templates'}|{name:'inbox'}|{name:'projects';id?:string}|{name:'sprints';id?:string}|{name:'appearance'}|{name:'import'}|{name:'analytics'}|{name:'workspaces'}|{name:'notfound';path:string};
-export const ROUTE_NAMES=['issues','backlog','reviews','teammates','connections','fields','templates','usage','inbox','projects','sprints','appearance','import','analytics','workspaces','settings','notifications'] as const;
+export type Route={name:'backlog';id?:string}|{name:'notifications'}|{name:'updates'}|{name:'settings'}|{name:'usage'}|{name:'issues';id?:string}|{name:'reviews';id?:string}|{name:'teammates';id?:string}|{name:'connections'}|{name:'fields'}|{name:'templates'}|{name:'inbox'}|{name:'projects';id?:string}|{name:'sprints';id?:string}|{name:'appearance'}|{name:'import'}|{name:'analytics'}|{name:'workspaces'}|{name:'notfound';path:string};
+export const ROUTE_NAMES=['issues','backlog','reviews','teammates','connections','fields','templates','usage','inbox','projects','sprints','appearance','import','analytics','workspaces','settings','notifications','updates'] as const;
 
 /** Hash routes: #/issues, #/reviews, #/reviews/<id>, #/teammates/<id>. Anything else is the issue list. */
 export function parseRoute(hash:string):Route{
  const parts=hash.replace(/^#\/?/,'').split('/').filter(Boolean).map(p=>{try{return decodeURIComponent(p)}catch{return p}});
  const [name,id]=parts;
  if(name==='settings'&&id==='notifications'&&parts.length===2)return {name:'notifications'};
+ if(name==='settings'&&id==='updates'&&parts.length===2)return {name:'updates'};
  if(name==='settings'&&parts.length===1)return {name};
  if(name==='connections'||name==='usage'||name==='fields'||name==='templates'||name==='inbox'||name==='appearance'||name==='import'||name==='analytics'||name==='workspaces')return {name};
  if(name==='reviews'||name==='teammates'||name==='issues'||name==='projects'||name==='sprints'||name==='backlog')return id?{name,id}:{name};
@@ -84,6 +85,7 @@ export function parseRoute(hash:string):Route{
 export function hrefFor(r:Route):string{
  if(r.name==='notfound')return '#/'+r.path;
  if(r.name==='notifications')return '#/settings/notifications';
+ if(r.name==='updates')return '#/settings/updates';
  return '#/'+r.name+('id' in r&&r.id?'/'+encodeURIComponent(r.id):'');
 }
 

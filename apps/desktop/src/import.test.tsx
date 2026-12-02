@@ -11,7 +11,7 @@ import type {ExternalOrigin,ImportPreview,ImportRun,ImportSource,IssueProvenance
 afterEach(()=>cleanup());
 
 const SOURCES:ImportSource[]=[
- {id:'github',name:'GitHub Issues',supported:true,how:'From a file you save: the issue list the GitHub REST API returns.',limits:['Pull requests are skipped and counted.']},
+ {id:'github',name:'GitHub Issues',supported:true,how:'From a file you save: the issue list the GitHub REST API returns.',command:'gh api "repos/OWNER/REPO/issues?state=all&per_page=100" --paginate --slurp > github-issues.json',steps:['Install gh and sign in.','Run the command below.','Choose the saved file below.','Read the preview.','Confirm, then make the work you want done Ready.'],limits:['Pull requests are skipped and counted.']},
  {id:'linear',name:'Linear',supported:true,how:'From a file you save: the issue nodes Linear returns.',limits:['Comments are kept in the record but not imported.']},
  {id:'jira',name:'Jira',supported:false,how:'Not importable into Tiimi yet. The tk command line keeps working with Jira; that path is unchanged.',limits:['No Jira mapping exists in Tiimi, so nothing is guessed.']},
 ];
@@ -60,6 +60,23 @@ describe('the import screen',()=>{
   expect(screen.getByText(/never connects to the tracker and never changes it/)).toBeInTheDocument();
   const select=screen.getByLabelText('Tracker') as HTMLSelectElement;
   expect([...select.options].map(o=>o.value)).toEqual(['github','linear']); // Jira is not offered
+ });
+ it('walks a person through bringing work in, with a command to copy, and offers no steps for a tracker it cannot import',async()=>{
+  const u=userEvent.setup();
+  const copyText=vi.fn(async()=>{});
+  mount({copyText});
+  const gh=await screen.findByRole('region',{name:'GitHub Issues'});
+  expect(within(gh).getByText('HOW TO BRING IT IN')).toBeInTheDocument();
+  const steps=within(gh).getAllByRole('listitem').filter(li=>li.closest('ol'));
+  expect(steps.map(li=>li.textContent)).toEqual(['Install gh and sign in.','Run the command below.','Choose the saved file below.','Read the preview.','Confirm, then make the work you want done Ready.']);
+  expect(within(gh).getByLabelText('GitHub Issues export command').textContent).toContain('state=all');
+  expect(within(gh).getByLabelText('GitHub Issues export command').textContent).toContain('--slurp');
+  await u.click(within(gh).getByRole('button',{name:'COPY COMMAND'}));
+  expect(copyText).toHaveBeenCalledWith(expect.stringContaining('gh api'));
+  expect(await within(gh).findByRole('button',{name:'COPIED'})).toBeInTheDocument();
+  const jira=screen.getByRole('region',{name:'Jira'});
+  expect(within(jira).queryByText('HOW TO BRING IT IN')).toBeNull();
+  expect(within(jira).queryByRole('button',{name:'COPY COMMAND'})).toBeNull();
  });
  it('previews a chosen file at once, writes nothing, and shows everything a person needs to decide',async()=>{
   const u=userEvent.setup();

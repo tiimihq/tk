@@ -11,10 +11,14 @@ function readText(file:File):Promise<string>{
  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsText(file)});
 }
 
-export function SourceCard({s}:{s:ImportSource}){
+export function SourceCard({s,client}:{s:ImportSource;client:TiimiClient}){
+ const [copied,setCopied]=useState(false);
+ const copy=async()=>{try{await client.copyText(s.command??'');setCopied(true)}catch{setCopied(false)}};
  return <Sheet label={s.name}>
   <div className="top"><h3>{s.name}</h3><Badge tone={s.supported?'sage':'neutral'}>{s.supported?'Can import':'Cannot import yet'}</Badge></div>
   <p>{s.how}</p>
+  {s.steps&&s.steps.length>0&&<><div className="eyebrow">HOW TO BRING IT IN</div><ol className="bullets steps">{s.steps.map((t,i)=><li key={i}>{t}</li>)}</ol></>}
+  {s.command&&<><pre className="command" aria-label={`${s.name} export command`}>{s.command}</pre><div className="actions"><Button onClick={()=>void copy()}>{copied?'COPIED':'COPY COMMAND'}</Button></div></>}
   <ul className="bullets small">{s.limits.map((l,i)=><li key={i}>{l}</li>)}</ul>
  </Sheet>;
 }
@@ -89,7 +93,7 @@ export function Import({client,hello,tick,onChanged}:{client:TiimiClient;hello?:
   {error&&<Notice kind="alert">{error}</Notice>}
   {result&&<Notice kind="status">Imported ({result.id}): {runLine(result)}{result.warnings.map((w,i)=><span key={i}><br/>Note: {w}</span>)}</Notice>}
   <div className="section-title">Where from</div>
-  {sources.map(s=><SourceCard key={s.id} s={s}/>)}
+  {sources.map(s=><SourceCard key={s.id} s={s} client={client}/>)}
   <div className="section-title">Import a file</div>
   <Sheet label="Import a file">
    <div className="grid2">

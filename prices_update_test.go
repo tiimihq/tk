@@ -155,6 +155,18 @@ func TestDatedIncreaseBeatsOlderDownload(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+	// The test must not depend on the day it runs: say the list was downloaded in November.
+	var meta pricesMeta
+	raw, err := os.ReadFile(liteLLMMetaPath())
+	if err != nil || json.Unmarshal(raw, &meta) != nil {
+		t.Fatalf("reading the download's record: %v", err)
+	}
+	meta.FetchedAt = "2026-11-25T09:00:00Z"
+	raw, _ = json.Marshal(meta)
+	if err := os.WriteFile(liteLLMMetaPath(), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	resetPriceSources()
 	m := claudeMessage{Provider: "google", Model: "gemini-4-argon", Input: 1_000_000}
 	m.At = at("2026-11-20")
 	if c, src := priceCents(m); c != "200.000000" || !strings.HasPrefix(src, "litellm-") {

@@ -45,6 +45,8 @@ type Source struct {
 	Name      string   `json:"name"`
 	Supported bool     `json:"supported"`
 	How       string   `json:"how"`
+	Steps     []string `json:"steps,omitempty"`   // what a person does, in order, to bring work in
+	Command   string   `json:"command,omitempty"` // the one command that saves the file, to copy as it is
 	Limits    []string `json:"limits"`
 }
 
@@ -53,12 +55,28 @@ type Source struct {
 func Sources() []Source {
 	return []Source{
 		{ID: GitHub, Name: "GitHub Issues", Supported: true,
-			How: "From a file you save: the issue list the GitHub REST API returns (gh api repos/OWNER/REPO/issues --paginate). Tiimi reads the file; it does not connect to GitHub.",
+			How:     "From a file you save: the issue list the GitHub REST API returns. Tiimi reads the file; it does not connect to GitHub.",
+			Command: `gh api "repos/OWNER/REPO/issues?state=all&per_page=100" --paginate --slurp > github-issues.json`,
+			Steps: []string{
+				"Install GitHub's command line (gh) and sign in with: gh auth login. Only you and GitHub are involved; Tiimi never sees the sign-in.",
+				"Replace OWNER/REPO in the command below and run it in a terminal. state=all includes closed issues (GitHub lists only open ones otherwise), and --slurp makes the pages one valid file. Pull requests come along in GitHub's list; Tiimi skips them and says how many.",
+				"Choose the saved file under \"Import a file\" below, and type OWNER/REPO if it asks.",
+				"Read the preview. Nothing has been written yet. Say where each state lands and who owns an assignee's issues if you want to; the preview updates.",
+				"Confirm. Open issues arrive in Triage and closed ones as Done or Canceled. To start work on one, open it and make it Ready; imported work is never claimable until you do.",
+			},
 			Limits: []string{"Pull requests in the list are skipped and counted.", "Comments, reactions, milestones, projects and timeline events are kept in the record but not imported.",
 				"Labels are not imported as labels: they choose the type and priority, and are otherwise kept in the record.", "Assignees become owners only where you map them to a person; they are never created as people.",
 				"Closed issues are imported as Done or Canceled history, never as work to do."}},
 		{ID: Linear, Name: "Linear", Supported: true,
-			How: "From a file you save: the issue nodes Linear's GraphQL API returns for issues. Tiimi reads the file; it does not connect to Linear.",
+			How:     "From a file you save: the issues Linear's GraphQL API returns. Tiimi reads the file; it does not connect to Linear.",
+			Command: `LINEAR_API_KEY=your-key python3 scripts/linear-export.py --out linear.json`,
+			Steps: []string{
+				"In Linear, open Settings, then Account, then Security & access, and create a personal API key. Read access is enough. Keep it to yourself; it is used only by the next step and Tiimi never sees it.",
+				"Get scripts/linear-export.py from the Tiimi repository. It uses only Python 3, reads your issues from Linear, changes nothing there, and writes one file (readable by you only). Add --team KEY (the letters before the number, such as ENG) to save one team, or to split a workspace of more than 5,000 issues.",
+				"Run the command below with your key. It saves linear.json.",
+				"Choose that file under \"Import a file\" below and read the preview. Nothing has been written yet. Linear's In Progress issues arrive in Triage, not In progress; say who owns an assignee's issues if you want to.",
+				"Confirm. Then open the issues you want worked on and make them Ready; imported work is never claimable until you do.",
+			},
 			Limits: []string{"Comments, attachments, cycles, estimates, relations and sub-issue ordering are kept in the record but not imported.", "A parent is linked when the parent is in the same file or was imported before.",
 				"Assignees become owners only where you map them to a person.", "A state is imported as Triage (open), Done or Canceled; \"started\" is noted but never becomes In progress."}},
 		{ID: "jira", Name: "Jira", Supported: false,

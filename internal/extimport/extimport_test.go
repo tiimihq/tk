@@ -324,3 +324,30 @@ func TestEveryTrackerTiimiKnowsIsListedWithWhatItCanAndCannotDo(t *testing.T) {
 		t.Fatal("an unknown source was found")
 	}
 }
+
+// A person is told how to bring work in, step by step, and the command given is the one that produces a file Tiimi can
+// read (GitHub lists only open issues unless asked for all, and its pages are not one JSON document without --slurp).
+func TestSourcesTellAPersonHowToExport(t *testing.T) {
+	for _, s := range Sources() {
+		if s.Supported {
+			if len(s.Steps) < 4 || s.Command == "" {
+				t.Errorf("%s: steps %d, command %q", s.ID, len(s.Steps), s.Command)
+			}
+			if !strings.Contains(s.How, "does not connect") {
+				t.Errorf("%s must say it never connects: %q", s.ID, s.How)
+			}
+		} else if len(s.Steps) != 0 || s.Command != "" {
+			t.Errorf("%s cannot be imported and must not offer steps", s.ID)
+		}
+	}
+	gh, _ := SourceByID(GitHub)
+	for _, want := range []string{"state=all", "--paginate", "--slurp", "OWNER/REPO"} {
+		if !strings.Contains(gh.Command, want) {
+			t.Errorf("the GitHub command lacks %s: %s", want, gh.Command)
+		}
+	}
+	li, _ := SourceByID(Linear)
+	if !strings.Contains(li.Command, "linear-export.py") || strings.Contains(strings.Join(li.Steps, " "), "lin_api_") {
+		t.Errorf("the Linear command: %s", li.Command)
+	}
+}
