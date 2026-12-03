@@ -79,9 +79,11 @@ function RecordsView({client,query,metric,label,onClose}:{client:TiimiClient;que
 }
 
 /** Delivery, review, agent, commitment, usage, cost and forecast figures for a period, from the service's metrics. */
-export function Analytics({client,hello,tick}:{client:TiimiClient;hello?:Hello;tick:number}){
+/** projectId fixes the figures to one project (its Insights tab); without it the screen covers the workspace. */
+export function Analytics({client,hello,tick,projectId:fixedProject}:{client:TiimiClient;hello?:Hello;tick:number;projectId?:string}){
  const [period,setPeriod]=useState<Period>('30'),[custom,setCustom]=useState({from:'',to:''});
- const [projectId,setProjectId]=useState(''),[type,setType]=useState(''),[executor,setExecutor]=useState<''|'human'|'agent'>('');
+ const [chosenProject,setProjectId]=useState(''),[type,setType]=useState(''),[executor,setExecutor]=useState<''|'human'|'agent'>('');
+ const projectId=fixedProject??chosenProject;
  const [report,setReport]=useState<MetricsReport|null>(null),[defs,setDefs]=useState<MetricDefinition[]>([]),[projects,setProjects]=useState<ProjectSummary[]>([]);
  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[open,setOpen]=useState<{metric:MetricName;label:string}|null>(null);
  // The window is fixed when the period or the custom dates change, not on every render, so a refresh asks the same question.
@@ -99,15 +101,15 @@ export function Analytics({client,hello,tick}:{client:TiimiClient;hello?:Hello;t
   <label>Period<select value={period} onChange={e=>{setPeriod(e.target.value as Period);setNow(new Date())}}>{PERIODS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
   {period==='custom'&&<><label>First day<input type="date" value={custom.from} onChange={e=>setCustom({...custom,from:e.target.value})}/></label>
    <label>Last day<input type="date" value={custom.to} onChange={e=>setCustom({...custom,to:e.target.value})}/></label></>}
-  <label>Project<select value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Any project</option>{projects.filter(p=>!p.archivedAt).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+  {!fixedProject&&<label>Project<select value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Any project</option>{projects.filter(p=>!p.archivedAt).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
   <label>Type<select value={type} onChange={e=>setType(e.target.value)}><option value="">Any type</option>{TYPES.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
   <label>Who did the work<select value={executor} onChange={e=>setExecutor(e.target.value as ''|'human'|'agent')}><option value="">Anyone</option><option value="human">People</option><option value="agent">Agents</option></select></label>
   <Button onClick={()=>setNow(new Date())} disabled={loading}>REFRESH</Button>
  </div>;
 
  const r=query&&!error?report:null;
- return <Page eyebrow="WORKSPACE / ANALYTICS" title="Analytics" actions={r&&!loading?<a className="raised" href={csvHref(reportCsv(r,defs))} download={`tiimi-metrics-${r.window.from.slice(0,10)}-${r.window.to.slice(0,10)}.csv`}>DOWNLOAD CSV</a>:undefined}>
-  <div className="analytics">
+ const csv=r&&!loading?<a className="raised" href={csvHref(reportCsv(r,defs))} download={`tiimi-metrics-${r.window.from.slice(0,10)}-${r.window.to.slice(0,10)}.csv`}>DOWNLOAD CSV</a>:undefined;
+ const body=<div className="analytics">
   {filters}
   {loading&&<p className="muted" role="status">Updating report…</p>}
   {period==='custom'&&!win&&<Notice>Choose a first and a last day, with the last on or after the first.</Notice>}
@@ -124,8 +126,9 @@ export function Analytics({client,hello,tick}:{client:TiimiClient;hello?:Hello;t
    {r.notes.length>0&&<ul className="bullets small">{r.notes.map((n,i)=><li key={i}>{n}</li>)}</ul>}
    </details>
   </div>}
-  </div>
- </Page>;
+  </div>;
+ return fixedProject?<div className="project-insights">{csv&&<div className="actions">{csv}</div>}{body}</div>
+  :<Page eyebrow="WORKSPACE / ANALYTICS" title="Analytics" actions={csv}>{body}</Page>;
 }
 
 function Panels({r,defs,onList}:{r:MetricsReport;defs:MetricDefinition[];onList:(m:MetricName,label:string)=>void}){

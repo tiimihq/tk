@@ -8,6 +8,11 @@ const zoom={width:640,height:400,scale:2};
 const flow=(hash,expectVisible,...buttons)=>({hash,expectVisible,steps:buttons.map(click=>({click}))});
 const SECONDARY={
  'project-create':flow('#/projects','form[aria-label="New project"]','NEW PROJECT…'),
+ 'project-overview':flow('#/projects/fixture-project','ul[aria-label="Issues by status"] li:nth-child(7)'),
+ 'project-issues':flow('#/projects/fixture-project/issues','.project-issues .issue-list .row'),
+ 'project-add-existing':flow('#/projects/fixture-project/issues','section[aria-label="Add existing issues"]','ADD EXISTING ISSUES…'),
+ 'project-backlog':flow('#/projects/fixture-project/backlog','.project-backlog .backlog-toolbar'),
+ 'project-insights':flow('#/projects/fixture-project/insights','.project-insights .analytics'),
  'sprint-capacity':flow('#/sprints','details[open] input[type=number]','PLAN A SPRINT…','Optional capacity'),
  'agent-create':flow('#/teammates','details[open] input[type=number]','+ NEW AGENT','Execution defaults'),
  'template-create':flow('#/templates','details[open] textarea','ADD A TEMPLATE…','Acceptance, context & validation'),

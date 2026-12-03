@@ -67,7 +67,10 @@ export function usageSentence(t:UsageTotals):string{
  return d.complete?base:`${base} · partial (not reported: ${d.missing.join(', ')})`;
 }
 
-export type Route={name:'backlog';id?:string}|{name:'notifications'}|{name:'updates'}|{name:'settings'}|{name:'usage'}|{name:'issues';id?:string}|{name:'reviews';id?:string}|{name:'teammates';id?:string}|{name:'connections'}|{name:'fields'}|{name:'templates'}|{name:'inbox'}|{name:'projects';id?:string}|{name:'sprints';id?:string}|{name:'appearance'}|{name:'import'}|{name:'analytics'}|{name:'workspaces'}|{name:'notfound';path:string};
+export type Route={name:'backlog';id?:string}|{name:'notifications'}|{name:'updates'}|{name:'settings'}|{name:'usage'}|{name:'issues';id?:string}|{name:'reviews';id?:string}|{name:'teammates';id?:string}|{name:'connections'}|{name:'fields'}|{name:'templates'}|{name:'inbox'}|{name:'projects';id?:string;tab?:ProjectTab}|{name:'sprints';id?:string}|{name:'appearance'}|{name:'import'}|{name:'analytics'}|{name:'workspaces'}|{name:'notfound';path:string};
+/** The tabs of one project; Overview is the project's own address. */
+export const PROJECT_TABS=['issues','backlog','insights','history'] as const;
+export type ProjectTab=typeof PROJECT_TABS[number];
 export const ROUTE_NAMES=['issues','backlog','reviews','teammates','connections','fields','templates','usage','inbox','projects','sprints','appearance','import','analytics','workspaces','settings','notifications','updates'] as const;
 
 /** Hash routes: #/issues, #/reviews, #/reviews/<id>, #/teammates/<id>. Anything else is the issue list. */
@@ -78,6 +81,7 @@ export function parseRoute(hash:string):Route{
  if(name==='settings'&&id==='updates'&&parts.length===2)return {name:'updates'};
  if(name==='settings'&&parts.length===1)return {name};
  if(name==='connections'||name==='usage'||name==='fields'||name==='templates'||name==='inbox'||name==='appearance'||name==='import'||name==='analytics'||name==='workspaces')return {name};
+ if(name==='projects'&&id&&parts.length>=3){const tab=parts.length===3?PROJECT_TABS.find(t=>t===parts[2]):undefined;return tab?{name,id,tab}:{name:'notfound',path:parts.join('/').slice(0,200)}}
  if(name==='reviews'||name==='teammates'||name==='issues'||name==='projects'||name==='sprints'||name==='backlog')return id?{name,id}:{name};
  // An address Tiimi does not have is said, not silently replaced by the issue list.
  return name?{name:'notfound',path:parts.join('/').slice(0,200)}:{name:'issues'};
@@ -86,7 +90,7 @@ export function hrefFor(r:Route):string{
  if(r.name==='notfound')return '#/'+r.path;
  if(r.name==='notifications')return '#/settings/notifications';
  if(r.name==='updates')return '#/settings/updates';
- return '#/'+r.name+('id' in r&&r.id?'/'+encodeURIComponent(r.id):'');
+ return '#/'+r.name+('id' in r&&r.id?'/'+encodeURIComponent(r.id):'')+(r.name==='projects'&&r.id&&r.tab?'/'+r.tab:'');
 }
 
 /** "stale_submission: You reviewed a different version…" → the sentence, for people. The code stays available on the error. */

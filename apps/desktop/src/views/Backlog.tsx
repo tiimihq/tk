@@ -37,7 +37,8 @@ export const zoneNote=(zone?:string|null)=>zone&&zone!==viewerZone()?` (${zone})
 /** One operation ID per distinct request, so a retried click is the same request to the service. */
 function useOp(){const r=useRef<{sig:string;id:string}|null>(null);return (sig:string)=>{if(r.current?.sig!==sig)r.current={sig,id:crypto.randomUUID()};return r.current.id}}
 
-export function Backlog({client,hello,tick,id,onSelect,onChanged}:{client:TiimiClient;hello?:Hello;tick:number;id?:string;onSelect:(id?:string)=>void;onChanged:()=>void}){
+/** In a project the backlog is that project's: every list and count is for its work only. */
+export function Backlog({client,hello,tick,id,onSelect,onChanged,projectId}:{client:TiimiClient;hello?:Hello;tick:number;id?:string;onSelect:(id?:string)=>void;onChanged:()=>void;projectId?:string}){
  const [view,setView]=useState<BacklogView>('triage'),[text,setText]=useState('');
  const [issues,setIssues]=useState<Issue[]>([]),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [counts,setCounts]=useState<Partial<Record<BacklogView,number>>>({}),[team,setTeam]=useState<Teammate[]>([]),[note,setNote]=useState('');
@@ -45,16 +46,16 @@ export function Backlog({client,hello,tick,id,onSelect,onChanged}:{client:TiimiC
  const [picked,setPicked]=useState<Set<string>>(new Set()),[bulkBusy,setBulkBusy]=useState(''),[bulkForm,setBulkForm]=useState<Form>(null),[failures,setFailures]=useState<string[]>([]);
  const canDecide=hello?.actor.kind==='human';
  const spec=BACKLOG_VIEWS.find(v=>v.id===view)!;
- const query=useMemo<Query>(()=>({text,sort:'rank',limit:PAGE,offset:0,...spec.query}),[text,spec]);
+ const query=useMemo<Query>(()=>({text,sort:'rank',limit:PAGE,offset:0,...spec.query,...(projectId?{projectId}:{})}),[text,spec,projectId]);
  const gen=useRef(0);
  useEffect(()=>{if(!hello)return;let alive=true;client.teammates({includeInactive:true}).then(t=>{if(alive)setTeam(t)}).catch(()=>{});return()=>{alive=false}},[client,hello,tick]);
  // How many are waiting in each view, so a person sees at a glance where decisions are needed.
  useEffect(()=>{
   if(!hello)return;let alive=true;
-  Promise.all(BACKLOG_VIEWS.map(v=>client.search({text:'',limit:1,offset:0,...v.query}).then(r=>[v.id,r.total??r.issues.length] as const).catch(()=>[v.id,undefined] as const)))
+  Promise.all(BACKLOG_VIEWS.map(v=>client.search({text:'',limit:1,offset:0,...v.query,...(projectId?{projectId}:{})}).then(r=>[v.id,r.total??r.issues.length] as const).catch(()=>[v.id,undefined] as const)))
    .then(all=>{if(alive)setCounts(Object.fromEntries(all.filter(([,n])=>n!==undefined)))});
   return()=>{alive=false};
- },[client,hello,tick]);
+ },[client,hello,tick,projectId]);
  useEffect(()=>{
   if(!hello)return;
   const seq=++gen.current;setLoading(true);
@@ -99,7 +100,7 @@ export function Backlog({client,hello,tick,id,onSelect,onChanged}:{client:TiimiC
    client.reorder({operationId:crypto.randomUUID(),id:a.id,expectedRevision:a.revision,...where}).then(u=>{setIssues(l=>l.map(x=>x.id===u.id?u:x));setNote(`${a.identifier} moved.`)})
     .catch(e=>{setNote('');setError(errorText(e));onChanged()});
   }}:undefined;
- return <Page eyebrow="ENGINEERING / BACKLOG" title="Backlog" lede="Work that is not committed yet, in priority order. Decide what comes in, prepare it, then plan it into a sprint.">
+ const body=<>
   <div className="backlog-toolbar">
    <div className="section-picker" role="group" aria-label="Backlog views">
     {BACKLOG_VIEWS.map(v=><button key={v.id} type="button" aria-pressed={v.id===view} aria-label={counts[v.id]!==undefined?`${v.label}, ${counts[v.id]} waiting`:v.label} onClick={()=>pick(v.id)}>{v.label}{counts[v.id]!==undefined&&<span className="count" aria-hidden="true">{counts[v.id]}</span>}</button>)}
@@ -139,7 +140,9 @@ export function Backlog({client,hello,tick,id,onSelect,onChanged}:{client:TiimiC
      :<div className="backlog-hint"><p className="muted">Choose an issue to preview it and decide on it here.</p><p className="muted">↑ ↓ move through the list; Enter opens the preview.</p></div>}
    </aside>
   </div>
- </Page>;
+ </>;
+ return projectId?<div className="project-backlog">{body}</div>
+  :<Page eyebrow="ENGINEERING / BACKLOG" title="Backlog" lede="Work that is not committed yet, in priority order. Decide what comes in, prepare it, then plan it into a sprint.">{body}</Page>;
 }
 
 type Form=null|'decline'|'defer'|'duplicate'|'sprint'|'split';

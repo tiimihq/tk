@@ -480,3 +480,14 @@ header .workspace-name{padding-block:3px}
 .updates .release-notes { white-space: pre-line }
 .bullets.steps { padding-left: 22px } .bullets.steps li { margin: 6px 0 }
 pre.command { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px var(--font-mono); background: var(--surface-paper); border: 1px solid var(--border-default); border-radius: 6px; padding: 10px; margin: 8px 0 }
+.status-counts { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 4px 0 8px; padding: 0 }
+.status-counts li { display: inline-flex; gap: 6px; align-items: baseline }
+.status-counts strong { font: 600 16px var(--font-mono) }
+.project-issues > .actions, .project-backlog { margin-top: 4px }
+ul.plain-list { list-style: none; margin: 6px 0; padding: 0; max-height: 280px; overflow: auto }
+ul.plain-list li { margin: 2px 0 }
+.project-head { display: flex; gap: 14px; align-items: flex-start; margin: 4px 0 10px }
+.project-head .quote { margin-top: 0 }
+.project-tabs nav { background: none; border-bottom: 1px solid var(--border-default); margin: 14px 0 12px; padding: 0 }
+.project-tabs nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 14px; background: none }
+.project-tabs nav button[aria-current=page] { background: none; border-bottom-color: var(--text-primary); font-weight: 600 }

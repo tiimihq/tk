@@ -177,7 +177,7 @@ export function App({client,fixture=false}:{client:TiimiClient;fixture?:boolean}
    {route.name==='issues'&&<Issues client={client} hello={hello} tick={tick} fixture={fixture} id={route.id} onOpen={id=>go(id?{name:'issues',id}:{name:'issues'})} onChanged={reconnect} request={request} onRequestDone={()=>setRequest(null)}/>}
    {route.name==='reviews'&&<Reviews client={client} hello={hello} tick={tick} id={route.id} onOpen={id=>go(id?{name:'reviews',id}:{name:'reviews'})} onChanged={reconnect}/>}
    {route.name==='sprints'&&<Sprints client={client} hello={hello} tick={tick} id={route.id} onChanged={reconnect}/>}
-   {route.name==='projects'&&<Projects client={client} hello={hello} tick={tick} id={route.id} onChanged={reconnect}/>}
+   {route.name==='projects'&&<Projects client={client} hello={hello} tick={tick} id={route.id} tab={route.tab} onChanged={reconnect}/>}
    {route.name==='notifications'&&<NotificationPreferences client={client} hello={hello}/>}
    {route.name==='updates'&&<Updates client={client}/>}
    {route.name==='inbox'&&<Inbox client={client} hello={hello} tick={tick} onChanged={reconnect} onCounts={(_,u)=>setUnread(u)}/>}

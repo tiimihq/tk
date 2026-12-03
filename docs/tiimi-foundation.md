@@ -442,7 +442,9 @@ Progress is counted, never stored, and each issue is counted once. Only leaf iss
 
 Archiving keeps the project, its milestones, its history and every linked issue; archived projects are searchable and exported, and nothing new can be linked to one until it is restored. Projects and milestones are never deleted, and their history is append-only.
 
-Only a person creates or changes projects, milestones and health. Agents read them, see the open ones in the schema, and may link work with `projectId` and `milestoneId`. Not built: sprints, burn-up or forecast roll-ups, project documents, and per-project access.
+**A project is a place to work, with tabs** (`#/projects/<id>`, then `/issues`, `/backlog`, `/insights`, `/history`). *Overview:* progress, where the work stands (the count in each status, who the open work is assigned to, and what is in progress now), health, milestones. *Issues:* the same list and board as the main Issues screen, with the project fixed and a Milestone filter; **+ NEW ISSUE IN THIS PROJECT** files into the project (and into the chosen milestone), and **ADD EXISTING ISSUES…** finds open issues that are not in it and links the ticked ones (an issue that is in another project moves, and loses its milestone there; each issue that cannot be added is listed with its reason, and the rest are still added). *Backlog:* triage, drafts and ready work for this project, with its own counts. *Insights:* the Analytics figures (throughput, cycle time, review, agents, usage and cost) for this project. *History:* the project's change log. An archived project shows its issues but offers neither new work nor adding. Saved views are for the whole workspace and are not offered inside a project.
+
+Only a person creates or changes projects, milestones and health, files into a project from its page, or adds issues to it. Agents read them, see the open ones in the schema, and may link work with `projectId` and `milestoneId`. Not built: burn-up or forecast roll-ups, project documents, per-project access, a project-wide timeline or roadmap, and per-project sprints.
 
 ## Inbox (experimental)
 

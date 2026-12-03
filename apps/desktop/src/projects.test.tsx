@@ -24,10 +24,10 @@ function list(items:ProjectSummary[],o:Record<string,unknown>={}){
  render(<Projects client={client} hello={human} tick={0} onChanged={()=>{}}/>);
  return client;
 }
-function page(d:ProjectDetail,o:Record<string,unknown>={},canEdit=true){
+function page(d:ProjectDetail,o:Record<string,unknown>={},canEdit=true,tab?:'issues'|'backlog'|'insights'|'history'){
  const onChanged=vi.fn();
  const client=fakeClient({project:async()=>d,search:async()=>({issues:[],hasMore:false,coverage:'local-workspace'}),projectEvents:async()=>[],updateProject:ok(),archiveProject:ok(),restoreProject:ok(),createMilestone:vi.fn(async()=>ms()),updateMilestone:vi.fn(async()=>ms()),setMilestoneState:vi.fn(async()=>ms()),...o});
- render(<ProjectPage client={client} id={d.id} team={team} tick={0} canEdit={canEdit} onChanged={onChanged}/>);
+ render(<ProjectPage client={client} hello={human} id={d.id} tab={tab} team={team} tick={0} canEdit={canEdit} onChanged={onChanged}/>);
  return {client,onChanged};
 }
 
@@ -225,15 +225,19 @@ describe('project page',()=>{
   expect(screen.queryByRole('form',{name:'Set health'})).toBeNull();
   expect(screen.getByRole('article',{name:'Milestone Beta'})).toBeInTheDocument();
  });
- it('lists linked work with links to each issue, and the history',async()=>{
-  page(detail(),{search:async()=>({issues:[issue({id:'i9',identifier:'TI-9',title:'Wire the sender',status:'in_progress'})],hasMore:false,coverage:'local-workspace'}),
-   projectEvents:async()=>[{id:'3',projectId:'pr1',milestoneId:'m1',at,actorId:'p2',kind:'milestone_state',detail:{from:'open',to:'dropped',note:'scope cut'}},{id:'2',projectId:'pr1',milestoneId:null,at,actorId:'p1',kind:'health_set',detail:{from:'',to:'at_risk',note:'late'}},{id:'1',projectId:'pr1',milestoneId:null,at,actorId:'p1',kind:'created',detail:{name:'Notebook v1'}}]});
+ it('shows what is in progress now, with a link to each issue',async()=>{
+  page(detail(),{search:async(q:{status?:string;limit:number})=>({issues:q.status==='in_progress'&&q.limit>1?[issue({id:'i9',identifier:'TI-9',title:'Wire the sender',status:'in_progress',executorId:'a1'})]:[],hasMore:false,total:q.limit===1?0:undefined,coverage:'local-workspace' as const})});
   const link=await screen.findByRole('link',{name:'TI-9'});
   expect(link).toHaveAttribute('href','#/issues/i9');
   expect(screen.getByText(/Wire the sender/)).toBeInTheDocument();
-  expect(screen.getByText(/Noor moved a milestone from open to dropped: scope cut/)).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:/See all the issues/})).toHaveAttribute('href','#/projects/pr1/issues');
+ });
+ it('keeps the history on its own tab',async()=>{
+  page(detail(),{projectEvents:async()=>[{id:'3',projectId:'pr1',milestoneId:'m1',at,actorId:'p2',kind:'milestone_state',detail:{from:'open',to:'dropped',note:'scope cut'}},{id:'2',projectId:'pr1',milestoneId:null,at,actorId:'p1',kind:'health_set',detail:{from:'',to:'at_risk',note:'late'}},{id:'1',projectId:'pr1',milestoneId:null,at,actorId:'p1',kind:'created',detail:{name:'Notebook v1'}}]},true,'history');
+  expect(await screen.findByText(/Noor moved a milestone from open to dropped: scope cut/)).toBeInTheDocument();
   expect(screen.getByText(/Maya set health to At risk: late/)).toBeInTheDocument();
   expect(screen.getByText(/Maya created the project/)).toBeInTheDocument();
+  expect(screen.queryByText('Progress')).toBeNull();
  });
  it('shows a stale save as a refusal and keeps the page',async()=>{
   const u=userEvent.setup();
@@ -247,7 +251,7 @@ describe('project page',()=>{
  it('reports a project that cannot be found',async()=>{
   page(detail(),{project:async()=>{throw Object.assign(new Error('not_found: Project not found'),{code:'not_found'})}});
   expect(await screen.findByRole('alert')).toHaveTextContent('Project not found');
-  expect(screen.getByRole('link',{name:'All projects'})).toHaveAttribute('href','#/projects');
+  expect(screen.getByRole('link',{name:'← All projects'})).toHaveAttribute('href','#/projects');
  });
 });
 

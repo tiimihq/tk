@@ -1,8 +1,11 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
-import type {CoverSticker,CoverTone,Hello,Issue,MilestoneView,Progress,Project,ProjectDetail,ProjectEvent,ProjectHealth,ProjectSummary,Teammate,TiimiClient} from '../../../../packages/client';
-import {ago,errorText,hrefFor} from '../../../../packages/ui/format';
-import {Badge,Button,Empty,Notice,Page} from '../ui';
-import {STATUS_LABELS} from './labels';
+import type {CoverSticker,CoverTone,Hello,MilestoneView,Progress,Project,ProjectDetail,ProjectEvent,ProjectHealth,ProjectSummary,Teammate,TiimiClient} from '../../../../packages/client';
+import {ago,errorText,hrefFor,type ProjectTab} from '../../../../packages/ui/format';
+import {Badge,Button,Empty,Notice,Page,Tabs} from '../ui';
+import {Issues} from './Issues';
+import {Backlog} from './Backlog';
+import {Analytics} from './Analytics';
+import {AddExisting,WorkBreakdown} from './ProjectWork';
 
 export const STICKERS:CoverSticker[]=['none','compass','flag','book','leaf','star'];
 export const TONES:CoverTone[]=['sand','sage','sky','rose'];
@@ -129,33 +132,50 @@ const EVENT_TEXT=(e:ProjectEvent,name:(id:string)=>string):string=>{
  }
 };
 
-export function ProjectPage({client,id,team,tick,canEdit,onChanged}:{client:TiimiClient;id:string;team:Teammate[];tick:number;canEdit:boolean;onChanged:()=>void}){
- const [d,setD]=useState<ProjectDetail|null>(null),[issues,setIssues]=useState<Issue[]>([]),[events,setEvents]=useState<ProjectEvent[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),
-  [editing,setEditing]=useState(false),[health,setHealth]=useState<ProjectHealth>(''),[healthNote,setHealthNote]=useState(''),[addingMs,setAddingMs]=useState(false),[msName,setMsName]=useState(''),[msTarget,setMsTarget]=useState(''),[confirming,setConfirming]=useState(false),[now,setNow]=useState(Date.now());
+const PROJECT_TAB_LABELS:[ProjectTab|'overview',string][]=[['overview','Overview'],['issues','Issues'],['backlog','Backlog'],['insights','Insights'],['history','History']];
+
+/** One project as a place to work: its summary, its issues (list and board), its backlog, its figures and its history. */
+export function ProjectPage({client,hello,id,tab,team,tick,canEdit,onChanged}:{client:TiimiClient;hello?:Hello;id:string;tab?:ProjectTab;team:Teammate[];tick:number;canEdit:boolean;onChanged:()=>void}){
+ const [d,setD]=useState<ProjectDetail|null>(null),[names,setNames]=useState<Record<string,string>>({}),[events,setEvents]=useState<ProjectEvent[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),
+  [editing,setEditing]=useState(false),[adding,setAdding]=useState(false),[health,setHealth]=useState<ProjectHealth>(''),[healthNote,setHealthNote]=useState(''),[addingMs,setAddingMs]=useState(false),[msName,setMsName]=useState(''),[msTarget,setMsTarget]=useState(''),[confirming,setConfirming]=useState(false),[now,setNow]=useState(Date.now());
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(t)},[]);
  useEffect(()=>{let alive=true;
   client.project(id).then(p=>{if(!alive)return;setD(p);setHealth(p.health);setHealthNote(p.healthNote);setError('')}).catch(e=>{if(alive)setError(errorText(e))});
-  client.search({text:'',projectId:id,sort:'rank',limit:100,offset:0}).then(r=>{if(alive)setIssues(r.issues)}).catch(()=>{});
+  client.projects().then(l=>{if(alive)setNames(Object.fromEntries(l.map(x=>[x.id,x.name])))}).catch(()=>{});
   client.projectEvents(id).then(e=>{if(alive)setEvents(e)}).catch(()=>{});
   return()=>{alive=false}},[client,id,tick]);
  async function act(fn:()=>Promise<unknown>,done?:string){setBusy(true);setError('');setNotice('');try{await fn();if(done)setNotice(done);onChanged()}catch(e){setError(errorText(e));onChanged()}finally{setBusy(false)}}
  const opId=()=>crypto.randomUUID();
- if(!d)return <>{error?<Notice kind="alert">{error}</Notice>:<p className="muted">Loading…</p>}<a href={hrefFor({name:'projects'})}>All projects</a></>;
+ if(!d)return <Page eyebrow="ENGINEERING / PROJECTS" title="Project">{error?<Notice kind="alert">{error}</Notice>:<p className="muted">Loading…</p>}<p><a href={hrefFor({name:'projects'})}>← All projects</a></p></Page>;
  const name=(x:string)=>who(team,x)??'Someone',archived=!!d.archivedAt,rev=d.revision;
  const section=(t:string,children:ReactNode)=><><div className="section-title">{t}</div>{children}</>;
- return <>
-  <p><a href={hrefFor({name:'projects'})}>← All projects</a></p>
+ const actions=<span className="actions-inline">{archived&&<Badge>Archived</Badge>}<Badge tone={HEALTH_TONE[d.health]}>{HEALTH_NAMES[d.health]}</Badge>{canEdit&&!archived&&!editing&&<Button onClick={()=>setEditing(true)}>EDIT PROJECT…</Button>}</span>;
+ return <Page eyebrow="ENGINEERING / PROJECTS" title={d.name} actions={actions}>
   {error&&<Notice kind="alert">{error}</Notice>}
   {notice&&<Notice kind="status">{notice}</Notice>}
   {archived&&<Notice>This project is archived. Its work stays linked and counted, and it can be found and exported. Restore it to change it or link new work.</Notice>}
-  <div className="top"><span className="cover-row"><Cover sticker={d.cover.sticker} tone={d.cover.tone}/><h2>{d.name}</h2></span>
-   <span className="actions-inline">{archived&&<Badge>Archived</Badge>}<Badge tone={HEALTH_TONE[d.health]}>{HEALTH_NAMES[d.health]}</Badge></span></div>
-  {d.objective&&<p className="quote">{d.objective}</p>}
-  <p className="muted">Owner: {who(team,d.ownerId)??'nobody yet'} · Target: {day(d.targetDate)}{d.repositories.length>0&&` · Repositories: ${d.repositories.join(', ')}`}</p>
-  {canEdit&&!archived&&!editing&&<div className="actions"><Button onClick={()=>setEditing(true)}>EDIT PROJECT…</Button></div>}
+  <div className="project-head">
+   {d.cover.sticker!=='none'&&<Cover sticker={d.cover.sticker} tone={d.cover.tone}/>}
+   <div>
+    {d.objective&&<p className="quote">{d.objective}</p>}
+    <p className="muted"><a href={hrefFor({name:'projects'})}>← All projects</a> · Owner: {who(team,d.ownerId)??'nobody yet'} · Target: {day(d.targetDate)}{d.repositories.length>0&&` · Repositories: ${d.repositories.join(', ')}`}</p>
+   </div>
+  </div>
   {editing&&<ProjectForm initial={d} team={team} busy={busy} onCancel={()=>setEditing(false)} onSave={v=>{setEditing(false);void act(()=>client.updateProject({operationId:opId(),id:d.id,expectedRevision:rev,name:v.name,objective:v.objective,ownerId:v.ownerId,targetDate:v.targetDate,repositories:v.repositories,cover:v.cover}),'Saved.')}}/>}
 
-  {section('Progress',<><ProgressLine p={d.progress}/>{d.milestones.length>0&&d.unplanned.issues>0&&<p className="muted">{d.unplanned.issues} of these {d.progress.issues} issues belong to no milestone.</p>}</>)}
+  <div className="project-tabs"><Tabs label="Project sections" items={PROJECT_TAB_LABELS.map(([t,label])=>({id:t,label}))} current={tab??'overview'} onSelect={t=>{location.hash=hrefFor({name:'projects',id:d.id,...(t==='overview'?{}:{tab:t as ProjectTab})})}}/></div>
+
+  {tab==='issues'?<>
+   {adding&&canEdit&&!archived&&<AddExisting client={client} projectId={d.id} projectNames={names} onAdded={onChanged} onClose={()=>setAdding(false)}/>}
+   <Issues client={client} hello={hello} tick={tick} onOpen={()=>{}} onChanged={onChanged} scope={{projectId:d.id,archived,milestones:d.milestones.map(m=>({id:m.id,name:m.name})),toolbar:canEdit&&!archived&&!adding?<Button onClick={()=>setAdding(true)}>ADD EXISTING ISSUES…</Button>:undefined}}/>
+  </>
+  :tab==='backlog'?<Backlog client={client} hello={hello} tick={tick} onSelect={()=>{}} onChanged={onChanged} projectId={d.id}/>
+  :tab==='insights'?<Analytics client={client} hello={hello} tick={tick} projectId={d.id}/>
+  :tab==='history'?section('History',events.length===0?<p className="muted">No history.</p>:<ul className="bullets">{events.map(e=><li key={e.id}>{EVENT_TEXT(e,name)} <span className="muted">· {ago(e.at,now)} ago</span></li>)}</ul>)
+  :<>
+  {section('Progress',<><ProgressLine p={d.progress}/>{d.progress.issues===0&&<p><a href={hrefFor({name:'projects',id:d.id,tab:'issues'})}>File the first issue, or add existing ones →</a></p>}{d.milestones.length>0&&d.unplanned.issues>0&&<p className="muted">{d.unplanned.issues} of these {d.progress.issues} issues belong to no milestone.</p>}</>)}
+
+  {d.progress.issues>0&&section('Where the work stands',<><WorkBreakdown client={client} projectId={d.id} team={team} tick={tick}/><p><a href={hrefFor({name:'projects',id:d.id,tab:'issues'})}>See all the issues →</a></p></>)}
 
   {section('Health',<>
    <p className="muted">Set by a person, never worked out for you. {d.healthAt?`Last set by ${name(d.healthBy??'')} ${ago(d.healthAt,now)} ago${d.healthNote?`: ${d.healthNote}`:''}.`:'Nobody has set it.'}</p>
@@ -179,8 +199,6 @@ export function ProjectPage({client,id,team,tick,canEdit,onChanged}:{client:Tiim
     :<div className="actions"><Button disabled={busy} onClick={()=>setAddingMs(true)}>ADD A MILESTONE…</Button></div>)}
   </>)}
 
-  {section('Linked work',issues.length===0?<p className="muted">Nothing is linked yet. Open an issue and choose this project.</p>
-   :<ul className="bullets">{issues.map(i=><li key={i.id}><a href={hrefFor({name:'issues',id:i.id})}>{i.identifier}</a> {i.title} <span className="muted">· {STATUS_LABELS[i.status]}</span></li>)}</ul>)}
 
   {canEdit&&section(archived?'Restore':'Archive',archived
    ?<div className="actions"><Button disabled={busy} onClick={()=>void act(()=>client.restoreProject({operationId:opId(),id:d.id,expectedRevision:rev}),'Restored.')}>RESTORE THE PROJECT</Button></div>
@@ -188,15 +206,16 @@ export function ProjectPage({client,id,team,tick,canEdit,onChanged}:{client:Tiim
     ?<div className="actions"><span className="muted">Archiving keeps the project, its milestones and its linked work, and stops new work being linked.</span><Button tone="danger" disabled={busy} onClick={()=>{setConfirming(false);void act(()=>client.archiveProject({operationId:opId(),id:d.id,expectedRevision:rev}),'Archived.')}}>CONFIRM ARCHIVE</Button><Button onClick={()=>setConfirming(false)}>CANCEL</Button></div>
     :<div className="actions"><Button disabled={busy} onClick={()=>setConfirming(true)}>ARCHIVE…</Button></div>)}
 
-  {section('History',events.length===0?<p className="muted">No history.</p>:<ul className="bullets">{events.map(e=><li key={e.id}>{EVENT_TEXT(e,name)} <span className="muted">· {ago(e.at,now)} ago</span></li>)}</ul>)}
- </>;
+  </>}
+ </Page>;
 }
 
-export function Projects({client,hello,tick,id,onChanged}:{client:TiimiClient;hello?:Hello;tick:number;id?:string;onChanged:()=>void}){
+export function Projects({client,hello,tick,id,tab,onChanged}:{client:TiimiClient;hello?:Hello;tick:number;id?:string;tab?:ProjectTab;onChanged:()=>void}){
  const [team,setTeam]=useState<Teammate[]>([]);
  useEffect(()=>{if(!hello)return;let alive=true;client.teammates({includeInactive:true}).then(t=>{if(alive)setTeam(t)}).catch(()=>{});return()=>{alive=false}},[client,hello,tick]);
  const canEdit=hello?.actor.kind==='human';
+ if(hello&&id)return <ProjectPage client={client} hello={hello} id={id} tab={tab} team={team} tick={tick} canEdit={!!canEdit} onChanged={onChanged}/>;
  return <Page eyebrow="ENGINEERING / PROJECTS" title="Projects">
-  {!hello?<p className="muted">Connecting…</p>:id?<ProjectPage client={client} id={id} team={team} tick={tick} canEdit={!!canEdit} onChanged={onChanged}/>:<ProjectList client={client} team={team} tick={tick} onChanged={onChanged}/>}
+  {!hello?<p className="muted">Connecting…</p>:id?<ProjectPage client={client} hello={hello} id={id} tab={tab} team={team} tick={tick} canEdit={!!canEdit} onChanged={onChanged}/>:<ProjectList client={client} team={team} tick={tick} onChanged={onChanged}/>}
  </Page>;
 }
